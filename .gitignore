@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Environment files — never commit secrets
+.env*
+
+.DS_Store
+npm-debug.log*
