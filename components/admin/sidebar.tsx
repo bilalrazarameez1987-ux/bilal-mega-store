@@ -1,7 +1,14 @@
 import Link from "next/link";
-import { DashboardIcon, BoxIcon, PlusIcon, CloseIcon, ArrowLeftIcon } from "./admin-icons";
+import {
+  DashboardIcon,
+  BoxIcon,
+  PlusIcon,
+  CloseIcon,
+  ArrowLeftIcon,
+  ReceiptIcon,
+} from "./admin-icons";
 
-export type AdminView = "overview" | "products";
+export type AdminView = "overview" | "products" | "orders";
 
 type SidebarProps = {
   view: AdminView;
@@ -70,6 +77,16 @@ export function Sidebar({
             <BoxIcon className="admin-icon" />
             <span>Products</span>
             <span className="admin-nav-count">{counts.total}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-nav-item${view === "orders" ? " is-active" : ""}`}
+            onClick={() => onNavigate("orders")}
+            aria-current={view === "orders" ? "page" : undefined}
+          >
+            <ReceiptIcon className="admin-icon" />
+            <span>Orders</span>
           </button>
 
           <button type="button" className="admin-nav-item" onClick={onAddProduct}>

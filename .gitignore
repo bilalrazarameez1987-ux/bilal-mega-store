@@ -5,6 +5,8 @@ out/
 
 # Environment files — never commit secrets
 .env*
+!.env.example
 
 .DS_Store
 npm-debug.log*
+.neon

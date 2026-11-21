@@ -10,6 +10,12 @@ import {
   type ReactNode,
 } from "react";
 import { type Product, type SortOption } from "@/lib/products";
+import {
+  loadRecentOrders,
+  MAX_RECENT_ORDERS,
+  saveRecentOrders,
+  type OrderConfirmation,
+} from "@/lib/orders";
 import { toStorefrontProduct } from "@/lib/product-repository";
 import { useProducts } from "@/components/product-provider";
 
@@ -41,6 +47,8 @@ type StoreContextValue = {
   setSort: (value: SortOption) => void;
   toast: string | null;
   notify: (message: string) => void;
+  recentOrders: OrderConfirmation[];
+  rememberOrder: (order: OrderConfirmation) => void;
 };
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -83,9 +91,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState<SortOption>("featured");
   const [toast, setToast] = useState<string | null>(null);
+  const [recentOrders, setRecentOrders] = useState<OrderConfirmation[]>([]);
 
   useEffect(() => {
     setItems(readStoredCart());
+    setRecentOrders(loadRecentOrders());
     setHasLoaded(true);
   }, []);
 
@@ -93,6 +103,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!hasLoaded) return;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items, hasLoaded]);
+
+  useEffect(() => {
+    if (!hasLoaded) return;
+    saveRecentOrders(recentOrders);
+  }, [recentOrders, hasLoaded]);
 
   useEffect(() => {
     if (!toast) return;
@@ -157,6 +172,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => setItems([]), []);
 
+  const rememberOrder = useCallback((order: OrderConfirmation) => {
+    setRecentOrders((previous) =>
+      [order, ...previous.filter((existing) => existing.orderId !== order.orderId)].slice(
+        0,
+        MAX_RECENT_ORDERS,
+      ),
+    );
+  }, []);
+
   const productById = useMemo(
     () => new Map(products.map((product) => [product.id, toStorefrontProduct(product)])),
     [products],
@@ -190,6 +214,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSort,
       toast,
       notify,
+      recentOrders,
+      rememberOrder,
     };
   }, [
     items,
@@ -204,6 +230,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sort,
     toast,
     notify,
+    recentOrders,
+    rememberOrder,
   ]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

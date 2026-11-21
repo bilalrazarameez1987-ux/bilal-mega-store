@@ -231,6 +231,11 @@
   backdrop-filter: blur(8px);
 }
 
+.admin-topbar-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+}
+
 .admin-search {
   display: flex;
   align-items: center;
@@ -429,6 +434,67 @@
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
+}
+
+.admin-alert {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid #f0c9b4;
+  border-radius: 10px;
+  background: #fff5ef;
+  color: #9a4523;
+  font-size: 13px;
+}
+
+.admin-orders-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-order-id {
+  display: block;
+  color: var(--gold-deep);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.admin-order-date,
+.admin-order-contact,
+.admin-order-address {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.admin-order-date {
+  margin-top: 3px;
+}
+
+.admin-order-contact {
+  color: var(--ink);
+}
+
+.admin-order-address {
+  max-width: 240px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.admin-order-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.admin-order-items li + li {
+  margin-top: 3px;
+}
+
+.admin-order-items small {
+  color: var(--muted);
 }
 
 .admin-panel {

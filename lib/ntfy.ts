@@ -6,6 +6,8 @@
 export type OrderNotification = {
   customerName: string;
   customerPhone: string;
+  address?: string;
+  notes?: string;
   items: { name: string; quantity: number; lineTotal: number }[];
   subtotal: number;
 };
@@ -27,13 +29,15 @@ export async function sendOrderNotification(order: OrderNotification): Promise<v
     "",
     order.customerName ? `Customer: ${order.customerName}` : "",
     order.customerPhone ? `Phone: ${order.customerPhone}` : "",
+    order.address ? `Delivery: ${order.address}` : "",
+    order.notes ? `Notes: ${order.notes}` : "",
     "",
     "Items:",
     lines,
     "",
     `Subtotal: Rs. ${order.subtotal.toLocaleString("en-PK")}`,
     "",
-    "Please confirm availability and delivery on WhatsApp.",
+    "Order placed on the website. Please confirm availability and delivery.",
   ]
     .filter((line, index, all) => !(line === "" && all[index - 1] === ""))
     .join("\n");
@@ -42,7 +46,9 @@ export async function sendOrderNotification(order: OrderNotification): Promise<v
     "Content-Type": "text/plain; charset=utf-8",
     Title: "New order - Bilal Mega Store",
     Tags: "shopping_bags,white_check_mark",
-    Priority: "default",
+    // High priority makes Android/iOS show a heads-up banner even when the
+    // ntfy app is in the background instead of only adding it to the inbox.
+    Priority: "high",
   };
 
   const token = process.env.NTFY_TOKEN;

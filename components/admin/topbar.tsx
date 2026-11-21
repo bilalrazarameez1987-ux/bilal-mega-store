@@ -9,6 +9,7 @@ import {
 } from "./admin-icons";
 
 type TopbarProps = {
+  compact?: boolean;
   search: string;
   onSearch: (value: string) => void;
   category: string;
@@ -22,6 +23,7 @@ type TopbarProps = {
 };
 
 export function Topbar({
+  compact = false,
   search,
   onSearch,
   category,
@@ -33,6 +35,22 @@ export function Topbar({
   onImport,
   onReset,
 }: TopbarProps) {
+  if (compact) {
+    return (
+      <header className="admin-topbar">
+        <button
+          type="button"
+          className="admin-icon-btn admin-menu-btn"
+          onClick={onOpenSidebar}
+          aria-label="Open navigation"
+        >
+          <MenuIcon className="admin-icon" />
+        </button>
+        <strong className="admin-topbar-title">Orders</strong>
+      </header>
+    );
+  }
+
   return (
     <header className="admin-topbar">
       <button

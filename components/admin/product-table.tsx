@@ -6,7 +6,8 @@ type ProductTableProps = {
   products: AdminProduct[];
   onEdit: (product: AdminProduct) => void;
   onDelete: (product: AdminProduct) => void;
-  onStockChange: (id: string, stock: number) => void;
+  onStockChange: (id: string, stock: number) => void | Promise<unknown>;
+  busy?: boolean;
 };
 
 const statusLabels: Record<string, string> = {
@@ -20,6 +21,7 @@ export function ProductTable({
   onEdit,
   onDelete,
   onStockChange,
+  busy = false,
 }: ProductTableProps) {
   if (products.length === 0) {
     return (
@@ -79,6 +81,7 @@ export function ProductTable({
                     <button
                       type="button"
                       onClick={() => onStockChange(product.id, Math.max(0, product.stock - 1))}
+                      disabled={busy}
                       aria-label={`Decrease stock for ${product.name}`}
                     >
                       <MinusIcon className="admin-icon" />
@@ -87,6 +90,7 @@ export function ProductTable({
                       type="number"
                       min="0"
                       value={product.stock}
+                      disabled={busy}
                       onChange={(event) =>
                         onStockChange(product.id, Math.max(0, Number(event.target.value) || 0))
                       }
@@ -95,6 +99,7 @@ export function ProductTable({
                     <button
                       type="button"
                       onClick={() => onStockChange(product.id, product.stock + 1)}
+                      disabled={busy}
                       aria-label={`Increase stock for ${product.name}`}
                     >
                       <PlusIcon className="admin-icon" />

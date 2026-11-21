@@ -13,8 +13,9 @@ type Errors = Partial<Record<"name" | "price" | "stock" | "category", string>>;
 type ProductFormDrawerProps = {
   product: AdminProduct | null;
   categories: string[];
+  saving?: boolean;
   onClose: () => void;
-  onSave: (input: ProductInput, id?: string) => void;
+  onSave: (input: ProductInput, id?: string) => Promise<void> | void;
   onNotify: (message: string) => void;
 };
 
@@ -27,6 +28,7 @@ function toInput(product: AdminProduct | null): ProductInput {
 export function ProductFormDrawer({
   product,
   categories,
+  saving = false,
   onClose,
   onSave,
   onNotify,
@@ -64,8 +66,9 @@ export function ProductFormDrawer({
     reader.readAsDataURL(file);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
 
     const nextErrors: Errors = {};
     if (!form.name.trim()) nextErrors.name = "Product name is required.";
@@ -96,7 +99,7 @@ export function ProductFormDrawer({
       price: Number(form.price),
     };
 
-    onSave(cleaned, product?.id);
+    await onSave(cleaned, product?.id);
   }
 
   return (
@@ -139,6 +142,17 @@ export function ProductFormDrawer({
                 className={errors.name ? "has-error" : ""}
               />
               {errors.name && <small className="admin-error">{errors.name}</small>}
+            </label>
+
+            <label className="admin-field">
+              <span>Brand</span>
+              <input
+                type="text"
+                value={form.brand}
+                onChange={(event) => update("brand", event.target.value)}
+                placeholder="AL HERMAIN"
+                maxLength={100}
+              />
             </label>
 
             <div className="admin-field-grid">
@@ -279,8 +293,8 @@ export function ProductFormDrawer({
             <button type="button" className="admin-btn admin-btn-secondary" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="admin-btn admin-btn-primary">
-              {product ? "Save changes" : "Add product"}
+            <button type="submit" className="admin-btn admin-btn-primary" disabled={saving}>
+              {saving ? "Saving..." : product ? "Save changes" : "Add product"}
             </button>
           </div>
         </form>

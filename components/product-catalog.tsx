@@ -16,7 +16,7 @@ const sortLabels: Record<SortOption, string> = {
 
 export function ProductCatalog() {
   const { search, setSearch, category, setCategory, sort, setSort } = useStore();
-  const { products: adminProducts, categories } = useProducts();
+  const { products: adminProducts, categories, loading, error, refresh } = useProducts();
 
   const products = useMemo(
     () => adminProducts.map(toStorefrontProduct),
@@ -101,7 +101,20 @@ export function ProductCatalog() {
           {visibleProducts.length === 1 ? "product" : "products"}
         </p>
 
-        {visibleProducts.length > 0 ? (
+        {loading && products.length === 0 ? (
+          <div className="catalog-loading" role="status" aria-live="polite">
+            Loading the collection…
+          </div>
+        ) : error && products.length === 0 ? (
+          <div className="empty-results">
+            <span aria-hidden="true">⌚</span>
+            <h3>Products unavailable</h3>
+            <p>{error}</p>
+            <button type="button" className="button button-primary" onClick={() => void refresh()}>
+              Try again
+            </button>
+          </div>
+        ) : visibleProducts.length > 0 ? (
           <div className="product-grid">
             {visibleProducts.map((product, index) => (
               <ProductCard key={product.id} product={product} priority={index < 2} />

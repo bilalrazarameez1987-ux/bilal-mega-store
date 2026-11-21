@@ -1,12 +1,12 @@
 import type { Product } from "./products";
 
-export const PRODUCT_STORAGE_KEY = "bilal-mega-store-admin-products";
 export const LOW_STOCK_THRESHOLD = 5;
 
 export type AdminProduct = {
   id: string;
   sku: string;
   name: string;
+  brand: string;
   category: string;
   price: number;
   compareAtPrice: number | null;
@@ -50,6 +50,7 @@ export const DEFAULT_PRODUCTS: AdminProduct[] = [
     id: "ah-silver-dial",
     sku: "AH-SILVER-001",
     name: "Premium Couple Watch – Silver Dial",
+    brand: "AL HERMAIN",
     category: "Couple Watches",
     price: 3000,
     compareAtPrice: 4500,
@@ -67,6 +68,7 @@ export const DEFAULT_PRODUCTS: AdminProduct[] = [
     id: "ah-gold-dial",
     sku: "AH-GOLD-002",
     name: "Premium Couple Watch – Gold Dial",
+    brand: "AL HERMAIN",
     category: "Couple Watches",
     price: 3000,
     compareAtPrice: 4500,
@@ -99,6 +101,7 @@ export function createEmptyProduct(): ProductInput {
   return {
     sku: "",
     name: "",
+    brand: "AL HERMAIN",
     category: CATEGORY_OPTIONS[0],
     price: 0,
     compareAtPrice: null,
@@ -133,6 +136,10 @@ export function normalizeProduct(value: unknown): AdminProduct | null {
     id: typeof item.id === "string" && item.id ? item.id : createId(),
     sku: typeof item.sku === "string" ? item.sku : "",
     name: item.name.trim(),
+    brand:
+      typeof item.brand === "string" && item.brand.trim()
+        ? item.brand.trim().slice(0, 100)
+        : "AL HERMAIN",
     category: typeof item.category === "string" && item.category ? item.category : "Uncategorized",
     price,
     compareAtPrice:
@@ -158,29 +165,11 @@ export function getDefaultProducts(): AdminProduct[] {
   }));
 }
 
-export function loadProducts(): AdminProduct[] {
-  try {
-    const raw = window.localStorage.getItem(PRODUCT_STORAGE_KEY);
-    if (!raw) return getDefaultProducts();
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return getDefaultProducts();
-    return parsed
-      .map(normalizeProduct)
-      .filter((product): product is AdminProduct => product !== null);
-  } catch {
-    return getDefaultProducts();
-  }
-}
-
-export function saveProducts(products: AdminProduct[]): void {
-  window.localStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(products));
-}
-
 export function toStorefrontProduct(product: AdminProduct): Product {
   return {
     id: product.id,
     name: product.name,
-    brand: "AL HERMAIN",
+    brand: product.brand || "AL HERMAIN",
     category: product.category,
     image: product.image || "/images/watch-black.jpeg",
     price: product.price,

@@ -1,0 +1,230 @@
+import { neon } from "@neondatabase/serverless";
+import { DEFAULT_PRODUCTS, type AdminProduct } from "./product-repository";
+import { HttpError } from "./http-error";
+
+type SqlClient = ReturnType<typeof neon>;
+
+let sqlClient: SqlClient | null = null;
+let initialization: Promise<void> | null = null;
+
+const SEED_MARKER = "products_seeded";
+
+const SCHEMA_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    sku TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    brand TEXT,
+    category TEXT NOT NULL,
+    price INTEGER NOT NULL,
+    compare_at_price INTEGER,
+    stock INTEGER NOT NULL DEFAULT 0,
+    image TEXT,
+    description TEXT,
+    featured BOOLEAN NOT NULL DEFAULT false,
+    rating NUMERIC(3,2) DEFAULT 5.0,
+    reviews INTEGER NOT NULL DEFAULT 0,
+    features JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    customer_name TEXT,
+    customer_phone TEXT,
+    delivery_address TEXT,
+    notes TEXT,
+    items JSONB NOT NULL,
+    subtotal INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'confirmed',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS bms_schema_state (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS products_featured_created_idx
+    ON products (featured DESC, created_at DESC, id ASC)`,
+  `CREATE INDEX IF NOT EXISTS orders_created_at_idx
+    ON orders (created_at DESC, id DESC)`,
+  `CREATE OR REPLACE FUNCTION bms_place_order(
+    p_items JSONB,
+    p_customer JSONB,
+    p_order_id TEXT
+  ) RETURNS orders
+  LANGUAGE plpgsql
+  AS $bms_order_fn$
+  DECLARE
+    v_item JSONB;
+    v_product products%ROWTYPE;
+    v_quantity INTEGER;
+    v_order_items JSONB := '[]'::jsonb;
+    v_subtotal INTEGER := 0;
+    v_order orders%ROWTYPE;
+  BEGIN
+    IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array'
+       OR jsonb_array_length(p_items) < 1
+       OR jsonb_array_length(p_items) > 20 THEN
+      RAISE EXCEPTION 'Cart must contain 1 to 20 items' USING ERRCODE = '22023';
+    END IF;
+
+    FOR v_item IN SELECT value FROM jsonb_array_elements(p_items) AS value LOOP
+      v_quantity := (v_item->>'quantity')::INTEGER;
+
+      IF v_quantity IS NULL OR v_quantity < 1 OR v_quantity > 20 THEN
+        RAISE EXCEPTION 'Invalid item quantity' USING ERRCODE = '22023';
+      END IF;
+
+      SELECT * INTO v_product
+        FROM products
+       WHERE id = v_item->>'productId'
+       FOR UPDATE;
+
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'One or more products are no longer available' USING ERRCODE = '23503';
+      END IF;
+
+      IF v_product.stock < v_quantity THEN
+        RAISE EXCEPTION 'Insufficient stock for %', v_product.name USING ERRCODE = '23514';
+      END IF;
+
+      v_subtotal := v_subtotal + (v_product.price * v_quantity);
+
+      v_order_items := v_order_items || jsonb_build_array(
+        jsonb_build_object(
+          'productId', v_product.id,
+          'name', v_product.name,
+          'quantity', v_quantity,
+          'price', v_product.price,
+          'lineTotal', v_product.price * v_quantity
+        )
+      );
+
+      UPDATE products
+         SET stock = stock - v_quantity,
+             updated_at = NOW()
+       WHERE id = v_product.id;
+    END LOOP;
+
+    INSERT INTO orders (
+      id, customer_name, customer_phone, delivery_address,
+      notes, items, subtotal, status
+    ) VALUES (
+      p_order_id,
+      COALESCE(p_customer->>'name', ''),
+      COALESCE(p_customer->>'phone', ''),
+      COALESCE(p_customer->>'address', ''),
+      COALESCE(p_customer->>'notes', ''),
+      v_order_items,
+      v_subtotal,
+      'confirmed'
+    )
+    RETURNING * INTO v_order;
+
+    RETURN v_order;
+  END;
+  $bms_order_fn$;`,
+];
+
+function readConnectionString(): string {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new HttpError(500, "DATABASE_URL is not configured. Add it to your environment.");
+  }
+  return connectionString;
+}
+
+/** Returns the shared Neon client. Only server-side route handlers may import this. */
+export function getSql(): SqlClient {
+  if (!sqlClient) sqlClient = neon(readConnectionString());
+  return sqlClient;
+}
+
+function toTimestamp(value: string | undefined): Date {
+  const date = value ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+
+/** Inserts products, optionally replacing the current catalog first. */
+export async function seedProducts(
+  products: AdminProduct[],
+  { replace = false }: { replace?: boolean } = {},
+): Promise<void> {
+  const sql = getSql();
+
+  await sql.transaction((txn) => {
+    const queries = [];
+    if (replace) queries.push(txn`DELETE FROM products`);
+
+    for (const product of products) {
+      queries.push(txn`
+        INSERT INTO products (
+          id, sku, name, brand, category, price, compare_at_price,
+          stock, image, description, featured, rating, reviews,
+          features, created_at, updated_at
+        ) VALUES (
+          ${product.id},
+          ${product.sku},
+          ${product.name},
+          ${product.brand || "AL HERMAIN"},
+          ${product.category},
+          ${product.price},
+          ${product.compareAtPrice},
+          ${product.stock},
+          ${product.image || ""},
+          ${product.description || ""},
+          ${product.featured},
+          ${product.rating},
+          ${product.reviews},
+          ${JSON.stringify(product.features)}::jsonb,
+          ${toTimestamp(product.createdAt)},
+          ${toTimestamp(product.updatedAt)}
+        )
+        ON CONFLICT (id) DO NOTHING
+      `);
+    }
+
+    return queries;
+  });
+}
+
+async function initialize(sql: SqlClient): Promise<void> {
+  // Neon's HTTP driver commits DDL only when queries run through a batch
+  // transaction; `unsafe()` single queries are not persisted. Keep schema
+  // creation atomic so every server instance sees the same tables.
+  await sql.transaction(SCHEMA_STATEMENTS.map((statement) => sql.query(statement)));
+
+  const marker = (await sql`SELECT value FROM bms_schema_state WHERE key = ${SEED_MARKER}`) as {
+    value: string;
+  }[];
+  if (marker.length === 0) {
+    const count = (await sql`SELECT COUNT(*)::int AS count FROM products`) as {
+      count: number;
+    }[];
+    if (Number(count[0]?.count ?? 0) === 0) {
+      await seedProducts(DEFAULT_PRODUCTS);
+    }
+
+    await sql`
+      INSERT INTO bms_schema_state (key, value)
+      VALUES (${SEED_MARKER}, NOW()::text)
+      ON CONFLICT (key) DO NOTHING
+    `;
+  }
+}
+
+/**
+ * Ensures the schema exists and the demo catalog is seeded exactly once.
+ * The promise is cached per server instance so first-request setup is idempotent.
+ */
+export async function ensureDatabase(): Promise<SqlClient> {
+  const sql = getSql();
+  if (!initialization) {
+    initialization = initialize(sql).catch((error: unknown) => {
+      initialization = null;
+      throw error;
+    });
+  }
+  await initialization;
+  return sql;
+}

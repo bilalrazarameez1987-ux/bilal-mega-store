@@ -3,25 +3,29 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useProducts } from "@/components/product-provider";
+import { readErrorMessage } from "@/lib/http-error";
+import {
+  getStockStatus,
+  type AdminProduct,
+  type ProductInput,
+} from "@/lib/product-repository";
 import { Sidebar, type AdminView } from "./sidebar";
 import { Topbar } from "./topbar";
 import { Overview } from "./overview";
 import { ProductTable } from "./product-table";
 import { ProductFormDrawer } from "./product-form-drawer";
+import { OrdersView } from "./orders-view";
 import { ConfirmDialog, type ConfirmState } from "./confirm-dialog";
 import { CheckIcon } from "./admin-icons";
-import {
-  getStockStatus,
-  normalizeProduct,
-  type AdminProduct,
-  type ProductInput,
-} from "@/lib/product-repository";
 
 export function AdminPanel() {
   const router = useRouter();
   const {
     products,
     categories,
+    loading,
+    error,
+    isMutating,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -90,15 +94,19 @@ export function AdminPanel() {
     setSidebarOpen(false);
   }
 
-  function handleSave(input: ProductInput, id?: string) {
-    if (id) {
-      updateProduct(id, input);
-      setToast("Product updated successfully.");
-    } else {
-      addProduct(input);
-      setToast("Product added successfully.");
+  async function handleSave(input: ProductInput, id?: string) {
+    try {
+      if (id) {
+        await updateProduct(id, input);
+        setToast("Product updated successfully.");
+      } else {
+        await addProduct(input);
+        setToast("Product added successfully.");
+      }
+      setFormProduct(null);
+    } catch (caught) {
+      setToast(readErrorMessage(caught, "Could not save product."));
     }
-    setFormProduct(null);
   }
 
   function handleDelete(product: AdminProduct) {
@@ -107,9 +115,13 @@ export function AdminPanel() {
       message: `“${product.name}” will be removed from your catalog. This cannot be undone.`,
       confirmLabel: "Delete product",
       danger: true,
-      onConfirm: () => {
-        deleteProduct(product.id);
-        setToast("Product deleted.");
+      onConfirm: async () => {
+        try {
+          await deleteProduct(product.id);
+          setToast("Product deleted.");
+        } catch (caught) {
+          setToast(readErrorMessage(caught, "Could not delete product."));
+        }
       },
     });
   }
@@ -120,9 +132,13 @@ export function AdminPanel() {
       message: "All current products will be replaced with the original sample catalog.",
       confirmLabel: "Reset data",
       danger: true,
-      onConfirm: () => {
-        resetDemoData();
-        setToast("Demo data restored.");
+      onConfirm: async () => {
+        try {
+          await resetDemoData();
+          setToast("Demo data restored.");
+        } catch (caught) {
+          setToast(readErrorMessage(caught, "Could not reset products."));
+        }
       },
     });
   }
@@ -149,20 +165,19 @@ export function AdminPanel() {
       const text = await file.text();
       const parsed: unknown = JSON.parse(text);
       if (!Array.isArray(parsed)) throw new Error("Not an array");
-
-      const imported = parsed
-        .map(normalizeProduct)
-        .filter((product): product is AdminProduct => product !== null);
-
-      if (imported.length === 0) throw new Error("No valid products");
+      if (parsed.length === 0) throw new Error("No products");
 
       setConfirm({
         title: "Import products?",
-        message: `This will replace your current ${products.length} products with ${imported.length} imported products.`,
+        message: `This will replace your current ${products.length} products with ${parsed.length} imported products.`,
         confirmLabel: "Import products",
-        onConfirm: () => {
-          replaceProducts(imported);
-          setToast(`${imported.length} products imported.`);
+        onConfirm: async () => {
+          try {
+            const imported = await replaceProducts(parsed);
+            setToast(`${imported.length} products imported.`);
+          } catch (caught) {
+            setToast(readErrorMessage(caught, "Could not import products."));
+          }
         },
       });
     } catch {
@@ -187,6 +202,7 @@ export function AdminPanel() {
 
       <div className="admin-main">
         <Topbar
+          compact={view === "orders"}
           search={search}
           onSearch={setSearch}
           category={category}
@@ -209,6 +225,12 @@ export function AdminPanel() {
         />
 
         <main className="admin-content">
+          {error && view !== "orders" ? (
+            <div className="admin-alert" role="alert">
+              {error}
+            </div>
+          ) : null}
+
           {view === "overview" ? (
             <Overview
               counts={counts}
@@ -216,6 +238,8 @@ export function AdminPanel() {
               onEdit={(product) => setFormProduct(product)}
               onViewProducts={() => setView("products")}
             />
+          ) : view === "orders" ? (
+            <OrdersView />
           ) : (
             <div className="admin-products-view">
               <div className="admin-page-head">
@@ -230,12 +254,17 @@ export function AdminPanel() {
               </div>
 
               <section className="admin-panel admin-table-panel">
-                <ProductTable
-                  products={filteredProducts}
-                  onEdit={(product) => setFormProduct(product)}
-                  onDelete={handleDelete}
-                  onStockChange={setStock}
-                />
+                {loading && products.length === 0 ? (
+                  <div className="admin-empty-small">Loading products…</div>
+                ) : (
+                  <ProductTable
+                    products={filteredProducts}
+                    onEdit={(product) => setFormProduct(product)}
+                    onDelete={handleDelete}
+                    onStockChange={setStock}
+                    busy={isMutating}
+                  />
+                )}
               </section>
             </div>
           )}
@@ -247,6 +276,7 @@ export function AdminPanel() {
           key={formProduct === "new" ? "new" : formProduct.id}
           product={formProduct === "new" ? null : formProduct}
           categories={categories}
+          saving={isMutating}
           onClose={() => setFormProduct(null)}
           onSave={handleSave}
           onNotify={setToast}
