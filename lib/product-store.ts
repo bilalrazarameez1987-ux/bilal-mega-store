@@ -92,6 +92,21 @@ function readNullableNumber(value: unknown, label: string): number | null {
   return readNumber(value, { label, min: 0, integer: true });
 }
 
+const MAX_IMAGE_LENGTH = 2_000_000;
+
+/**
+ * Images are stored as URLs or base64 data URLs. Never truncate them: cutting a
+ * data URL in half produces a corrupt image that silently fails to render.
+ */
+function readImage(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const text = value.trim();
+  if (text.length > MAX_IMAGE_LENGTH) {
+    throw new HttpError(400, "Image is too large. Please upload a smaller photo.");
+  }
+  return text;
+}
+
 function readFeatures(value: unknown): string[] {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value)) throw new HttpError(400, "Features must be a list of strings.");
@@ -136,7 +151,7 @@ function parseProductInput(value: unknown): AdminProduct {
     price,
     compareAtPrice: readNullableNumber(item.compareAtPrice, "Compare-at price"),
     stock: readNumber(item.stock ?? 0, { label: "Stock", min: 0, integer: true }),
-    image: readText(item.image, { label: "Image", max: 2_000_000 }),
+    image: readImage(item.image),
     description: readText(item.description, { label: "Description", max: 10_000 }),
     featured: item.featured === true,
     rating: readNumber(item.rating ?? 4.8, { label: "Rating", min: 0, max: 5 }),

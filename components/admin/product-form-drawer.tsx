@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { CloseIcon, ImageIcon, UploadIcon } from "./admin-icons";
 import {
   createEmptyProduct,
@@ -9,6 +9,119 @@ import {
 } from "@/lib/product-repository";
 
 type Errors = Partial<Record<"name" | "price" | "stock" | "category", string>>;
+
+// Uploads travel inside a JSON request body and are stored as text in Postgres.
+// Keep them small so phone photos always save, even on mobile data.
+const MAX_DATA_URL_LENGTH = 700_000;
+const MAX_IMAGE_DIMENSION = 1400;
+const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read image."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new window.Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Could not load image."));
+    image.src = src;
+  });
+}
+
+type DecodedImage = {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  release: () => void;
+};
+
+async function decodeImage(file: File): Promise<DecodedImage> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        release: () => bitmap.close(),
+      };
+    } catch {
+      // Some formats (for example HEIC outside Safari) cannot be decoded here.
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(url);
+    return {
+      source: image,
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+      release: () => URL.revokeObjectURL(url),
+    };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+}
+
+function encodeCanvas(canvas: HTMLCanvasElement, quality: number): string {
+  const webp = canvas.toDataURL("image/webp", quality);
+  // Browsers without WebP encoding silently return PNG, which is far too large.
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", quality);
+}
+
+/** Resizes and compresses photos so the upload always fits the API limit. */
+async function prepareImage(file: File): Promise<string> {
+  if (file.size > MAX_SOURCE_BYTES) {
+    throw new Error("Photo is larger than 25 MB. Please choose a smaller image.");
+  }
+
+  // Small files can be sent as-is without re-encoding.
+  if (file.size <= 500_000) {
+    const dataUrl = await readAsDataUrl(file);
+    if (dataUrl.length <= MAX_DATA_URL_LENGTH) return dataUrl;
+  }
+
+  const decoded = await decodeImage(file);
+  try {
+    if (!decoded.width || !decoded.height) throw new Error("Invalid image.");
+
+    let scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(decoded.width, decoded.height));
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const width = Math.max(1, Math.round(decoded.width * scale));
+      const height = Math.max(1, Math.round(decoded.height * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Could not process image.");
+
+      // JPEG has no transparency; a white background avoids black edges.
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, width, height);
+      context.drawImage(decoded.source, 0, 0, width, height);
+
+      for (const quality of [0.85, 0.75, 0.65, 0.55, 0.45]) {
+        const compressed = encodeCanvas(canvas, quality);
+        if (compressed.length <= MAX_DATA_URL_LENGTH) return compressed;
+      }
+
+      scale *= 0.7;
+    }
+  } finally {
+    decoded.release();
+  }
+
+  throw new Error("Could not compress that photo. Please try a JPG or PNG image.");
+}
 
 type ProductFormDrawerProps = {
   product: AdminProduct | null;
@@ -35,6 +148,8 @@ export function ProductFormDrawer({
 }: ProductFormDrawerProps) {
   const [form, setForm] = useState<ProductInput>(() => toInput(product));
   const [errors, setErrors] = useState<Errors>({});
+  const [processing, setProcessing] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setForm(toInput(product));
@@ -54,21 +169,35 @@ export function ProductFormDrawer({
     setErrors((previous) => ({ ...previous, [key]: undefined }));
   }
 
-  function handleFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.target;
+    const file = input.files?.[0];
     if (!file) return;
+
     if (!file.type.startsWith("image/")) {
-      onNotify("Please choose an image file.");
+      onNotify("Please choose an image file (JPG, PNG or WebP).");
+      input.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => update("image", String(reader.result ?? ""));
-    reader.readAsDataURL(file);
+
+    setProcessing(true);
+    try {
+      update("image", await prepareImage(file));
+    } catch (error) {
+      onNotify(
+        error instanceof Error && error.message
+          ? error.message
+          : "Could not read that image. Please try another photo.",
+      );
+    } finally {
+      setProcessing(false);
+      input.value = "";
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || processing) return;
 
     const nextErrors: Errors = {};
     if (!form.name.trim()) nextErrors.name = "Product name is required.";
@@ -282,18 +411,38 @@ export function ProductFormDrawer({
               )}
             </label>
 
-            <label className="admin-upload-btn">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFile}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              className="admin-upload-btn"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={processing || saving}
+            >
               <UploadIcon className="admin-icon" />
-              Upload local image
-              <input type="file" accept="image/*" onChange={handleFile} />
-            </label>
+              {processing ? "Processing photo…" : "Upload local image"}
+            </button>
+            <small className="admin-hint">
+              JPG, PNG or WebP. Large phone photos are compressed automatically.
+            </small>
           </div>
 
           <div className="admin-form-footer">
             <button type="button" className="admin-btn admin-btn-secondary" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="admin-btn admin-btn-primary" disabled={saving}>
+            <button
+              type="submit"
+              className="admin-btn admin-btn-primary"
+              disabled={saving || processing}
+            >
               {saving ? "Saving..." : product ? "Save changes" : "Add product"}
             </button>
           </div>
