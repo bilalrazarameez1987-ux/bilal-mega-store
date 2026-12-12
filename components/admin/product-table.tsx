@@ -16,6 +16,23 @@ const statusLabels: Record<string, string> = {
   "out-of-stock": "Out of Stock",
 };
 
+const FALLBACK_IMAGE = "/images/watch-black.jpeg";
+
+function normalizeAdminImageSrc(src: string): string {
+  const value = src.trim();
+  if (!value) return "";
+  if (
+    value.startsWith("/") ||
+    value.startsWith("data:") ||
+    value.startsWith("blob:") ||
+    value.startsWith("http://") ||
+    value.startsWith("https://")
+  ) {
+    return value;
+  }
+  return `/${value}`;
+}
+
 export function ProductTable({
   products,
   onEdit,
@@ -55,11 +72,20 @@ export function ProductTable({
                 <td data-label="Product">
                   <div className="admin-product-cell">
                     <div className="admin-thumb">
-                      {product.image ? (
+                      {normalizeAdminImageSrc(product.image) ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={product.image} alt="" />
+                        <img
+                          src={normalizeAdminImageSrc(product.image)}
+                          alt=""
+                          loading="lazy"
+                          onError={(event) => {
+                            if (event.currentTarget.src !== new URL(FALLBACK_IMAGE, window.location.origin).toString()) {
+                              event.currentTarget.src = FALLBACK_IMAGE;
+                            }
+                          }}
+                        />
                       ) : (
-                        <span aria-hidden="true">⌚</span>
+                        <span aria-hidden="true">?</span>
                       )}
                     </div>
                     <div>

@@ -389,13 +389,23 @@ export function ProductFormDrawer({
             <div className="admin-image-preview">
               {form.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={form.image} alt="Product preview" />
-              ) : (
-                <span className="admin-image-placeholder">
-                  <ImageIcon className="admin-icon-large" />
-                  No image selected
-                </span>
-              )}
+                <img
+                  src={form.image}
+                  alt="Product preview"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                    const placeholder = event.currentTarget.nextElementSibling as HTMLElement | null;
+                    if (placeholder) placeholder.style.display = "flex";
+                  }}
+                />
+              ) : null}
+              <span
+                className="admin-image-placeholder"
+                style={{ display: form.image ? "none" : "flex" }}
+              >
+                <ImageIcon className="admin-icon-large" />
+                No image selected
+              </span>
             </div>
 
             <label className="admin-field">

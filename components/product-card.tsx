@@ -1,34 +1,16 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useStore } from "@/components/store-provider";
 import { CartIcon, StarIcon, WhatsAppIcon } from "@/components/icons";
 import {
+  FALLBACK_PRODUCT_IMAGE,
   discountPercent,
   formatPrice,
+  normalizeImageSrc,
   type Product,
 } from "@/lib/products";
 import { whatsappUrl } from "@/lib/whatsapp";
-
-const FALLBACK_IMAGE = "/images/watch-black.jpeg";
-
-/** Accepts local paths, absolute URLs and data/blob uploads. */
-export function normalizeImageSrc(src: string): string {
-  const value = src.trim();
-  if (!value) return FALLBACK_IMAGE;
-  if (
-    value.startsWith("/") ||
-    value.startsWith("data:") ||
-    value.startsWith("blob:") ||
-    value.startsWith("http://") ||
-    value.startsWith("https://")
-  ) {
-    return value;
-  }
-  // Tolerate "images/watch.jpg" entered without the leading slash.
-  return `/${value}`;
-}
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const { addToCart } = useStore();
@@ -44,23 +26,18 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   return (
     <article className="product-card">
       <div className="product-media">
-        <Image
+        {/* Use a plain img so admin-provided remote URLs, local uploads, and
+            public images all render without Next image optimizer failures. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={imageSrc}
           alt={product.name}
-          fill
-          priority={priority}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
+          decoding="async"
           className="product-image"
-          // Data/blob uploads are local image data, and remote URLs may block or
-          // fail Next's server-side optimizer. Serve them directly instead.
-          unoptimized={
-            imageSrc.startsWith("data:") ||
-            imageSrc.startsWith("blob:") ||
-            imageSrc.startsWith("http://") ||
-            imageSrc.startsWith("https://")
-          }
           onError={() => {
-            if (imageSrc !== FALLBACK_IMAGE) setImageSrc(FALLBACK_IMAGE);
+            if (imageSrc !== FALLBACK_PRODUCT_IMAGE) setImageSrc(FALLBACK_PRODUCT_IMAGE);
           }}
         />
         {product.badge && (

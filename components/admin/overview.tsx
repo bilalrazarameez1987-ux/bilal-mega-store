@@ -1,5 +1,7 @@
+"use client";
+
 import { BoxIcon, AlertIcon, DashboardIcon, EditIcon } from "./admin-icons";
-import { formatPrice } from "@/lib/products";
+import { FALLBACK_PRODUCT_IMAGE, formatPrice, normalizeImageSrc } from "@/lib/products";
 import { getStockStatus, type AdminProduct } from "@/lib/product-repository";
 
 type OverviewProps = {
@@ -66,9 +68,17 @@ export function Overview({ counts, attention, onEdit, onViewProducts }: Overview
                   <div className="admin-attention-thumb">
                     {product.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={product.image} alt="" />
+                      <img
+                        src={normalizeImageSrc(product.image)}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => {
+                          const fallback = new URL(FALLBACK_PRODUCT_IMAGE, window.location.origin).toString();
+                          if (event.currentTarget.src !== fallback) event.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
+                        }}
+                      />
                     ) : (
-                      <span aria-hidden="true">⌚</span>
+                      <span aria-hidden="true">?</span>
                     )}
                   </div>
                   <div className="admin-attention-info">

@@ -1,5 +1,5 @@
 import { Header } from "@/components/header";
-import { Hero } from "@/components/hero";
+import { HeroBanner } from "@/components/hero-banner";
 import { TrustBar } from "@/components/trust-bar";
 import { ProductCatalog } from "@/components/product-catalog";
 import { About } from "@/components/about";
@@ -13,8 +13,9 @@ export default function Home() {
     <>
       <Header />
       <main>
-        <Hero />
+        <HeroBanner />
         <TrustBar />
+        <div id="catalog" aria-hidden="true" />
         <ProductCatalog />
         <About />
         <Contact />
