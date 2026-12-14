@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { CloseIcon, ImageIcon, UploadIcon } from "./admin-icons";
 import {
+  CATEGORY_OPTIONS,
   createEmptyProduct,
   type AdminProduct,
   type ProductInput,
@@ -287,19 +288,22 @@ export function ProductFormDrawer({
             <div className="admin-field-grid">
               <label className="admin-field">
                 <span>Category <em>*</em></span>
-                <input
-                  type="text"
-                  list="admin-category-options"
+                <select
                   value={form.category}
                   onChange={(event) => update("category", event.target.value)}
-                  placeholder="Pick or type a category"
                   className={errors.category ? "has-error" : ""}
-                />
-                <datalist id="admin-category-options">
-                  {categories.map((category) => (
-                    <option key={category} value={category} />
+                >
+                  <option value="">Select category</option>
+                  {form.category &&
+                  !CATEGORY_OPTIONS.includes(form.category as (typeof CATEGORY_OPTIONS)[number]) ? (
+                    <option value={form.category}>{form.category} (current)</option>
+                  ) : null}
+                  {CATEGORY_OPTIONS.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
                   ))}
-                </datalist>
+                </select>
                 {errors.category && <small className="admin-error">{errors.category}</small>}
               </label>
 

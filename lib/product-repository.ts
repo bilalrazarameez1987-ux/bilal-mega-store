@@ -25,12 +25,12 @@ export type ProductInput = Omit<AdminProduct, "id" | "createdAt" | "updatedAt">;
 export type StockStatus = "in-stock" | "low-stock" | "out-of-stock";
 
 export const CATEGORY_OPTIONS = [
-  "Couple Watches",
-  "Men's Watches",
-  "Women's Watches",
-  "Gift Sets",
-  "Accessories",
-];
+  "Watches",
+  "Rings",
+  "Clothes",
+  "Headphones",
+  "Shoes",
+] as const;
 
 export const DEFAULT_PRODUCTS: AdminProduct[] = [];
 
