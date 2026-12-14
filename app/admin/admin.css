@@ -964,7 +964,8 @@
 }
 
 .admin-field input,
-.admin-field textarea {
+.admin-field textarea,
+.admin-field select {
   width: 100%;
   padding: 11px 12px;
   border: 1px solid var(--line);
@@ -977,7 +978,8 @@
 }
 
 .admin-field input:focus,
-.admin-field textarea:focus {
+.admin-field textarea:focus,
+.admin-field select:focus {
   border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(200, 150, 30, 0.12);
 }
@@ -1454,3 +1456,32 @@
 .admin-login-back:hover {
   color: var(--gold-dark);
 }
+
+﻿/* ===== Homepage banner slots ===== */
+.admin-banner-slots { display: grid; gap: 16px; }
+.admin-banner-slot-card { padding: 0; overflow: hidden; }
+.admin-banner-slot-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--admin-line, rgba(255,255,255,0.08)); flex-wrap: wrap; }
+.admin-banner-slot-head-left { display: flex; align-items: flex-start; gap: 14px; }
+.admin-banner-slot-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; padding: 6px 10px; border-radius: 999px; background: rgba(212, 166, 90, 0.14); color: #f0d59a; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+.admin-banner-slot-title { margin: 0; font-size: 18px; line-height: 1.2; color: #f6f1e8; }
+.admin-banner-slot-sub { margin: 4px 0 0; font-size: 13px; color: #b8b1a6; }
+.admin-banner-slot-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin-banner-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.04); color: #efe8da; font-size: 13px; cursor: pointer; }
+.admin-banner-toggle input { width: 16px; height: 16px; accent-color: #d4a65a; }
+.admin-banner-slot-body { display: grid; grid-template-columns: minmax(240px, 380px) minmax(0, 1fr); gap: 20px; padding: 20px; }
+.admin-banner-slot-preview { min-width: 0; }
+.admin-banner-preview-media { position: relative; min-height: 220px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); }
+.admin-banner-preview-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.admin-banner-preview-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 56px; opacity: 0.85; }
+.admin-banner-preview-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 20px; background: linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0.08) 60%); color: #fff; }
+.admin-banner-preview-tag { display: inline-flex; align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.14); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.admin-banner-preview-overlay strong { font-size: 22px; line-height: 1.2; max-width: 280px; }
+.admin-banner-preview-overlay small { display: inline-flex; align-self: flex-start; margin-top: 4px; padding: 8px 12px; border-radius: 999px; background: #d4a65a; color: #1a140d; font-size: 12px; font-weight: 700; }
+.admin-banner-preview-note { margin: 8px 2px 0; font-size: 12px; color: #9c958a; }
+.admin-banner-slot-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-content: start; }
+.admin-banner-field-full { grid-column: 1 / -1; }
+.admin-banner-textarea { resize: vertical; min-height: 84px; }
+.admin-banner-color-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; }
+.admin-banner-color { width: 52px; height: 42px; padding: 2px; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; background: transparent; cursor: pointer; }
+@media (max-width: 1100px) { .admin-banner-slot-body { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .admin-banner-slot-head { padding: 16px; } .admin-banner-slot-body { padding: 16px; } .admin-banner-slot-form { grid-template-columns: 1fr; } .admin-banner-field-full { grid-column: auto; } .admin-banner-slot-actions { width: 100%; justify-content: flex-start; } }

@@ -6,9 +6,10 @@ import {
   CloseIcon,
   ArrowLeftIcon,
   ReceiptIcon,
+  ImageIcon,
 } from "./admin-icons";
 
-export type AdminView = "overview" | "products" | "orders";
+export type AdminView = "overview" | "products" | "orders" | "banners";
 
 type SidebarProps = {
   view: AdminView;
@@ -87,6 +88,16 @@ export function Sidebar({
           >
             <ReceiptIcon className="admin-icon" />
             <span>Orders</span>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-nav-item${view === "banners" ? " is-active" : ""}`}
+            onClick={() => onNavigate("banners")}
+            aria-current={view === "banners" ? "page" : undefined}
+          >
+            <ImageIcon className="admin-icon" />
+            <span>Homepage Banners</span>
           </button>
 
           <button type="button" className="admin-nav-item" onClick={onAddProduct}>

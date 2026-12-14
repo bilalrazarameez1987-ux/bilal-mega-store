@@ -7,13 +7,19 @@ import { Contact } from "@/components/contact";
 import { Footer } from "@/components/footer";
 import { CartDrawer } from "@/components/cart-drawer";
 import { WhatsAppFloat } from "@/components/whatsapp-float";
+import { listEnabledBannerSlots } from "@/lib/banner-store";
+import { getDefaultBannerSlots } from "@/lib/banner-slots";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const slots = await listEnabledBannerSlots().catch(() => getDefaultBannerSlots());
+
   return (
     <>
       <Header />
       <main>
-        <HeroBanner />
+        <HeroBanner slots={slots} />
         <TrustBar />
         <CategoryGrid />
         <About />

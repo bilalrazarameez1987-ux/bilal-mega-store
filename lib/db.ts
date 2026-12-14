@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { DEFAULT_PRODUCTS, type AdminProduct } from "./product-repository";
+import { DEFAULT_BANNER_SLOTS } from "./banner-slots";
 import { HttpError } from "./http-error";
 
 type SqlClient = ReturnType<typeof neon>;
@@ -39,6 +40,21 @@ const SCHEMA_STATEMENTS = [
     status TEXT NOT NULL DEFAULT 'confirmed',
     created_at TIMESTAMPTZ DEFAULT NOW()
   )`,
+  `CREATE TABLE IF NOT EXISTS banner_slots (
+    id TEXT PRIMARY KEY,
+    slot INTEGER NOT NULL UNIQUE,
+    enabled BOOLEAN NOT NULL DEFAULT true,
+    tag TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    cta_label TEXT NOT NULL DEFAULT '',
+    href TEXT NOT NULL DEFAULT '/',
+    image TEXT NOT NULL DEFAULT '',
+    icon TEXT NOT NULL DEFAULT '',
+    gradient_a TEXT NOT NULL DEFAULT '#1a1a1a',
+    gradient_b TEXT NOT NULL DEFAULT '#000000',
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+  )`,
   `CREATE TABLE IF NOT EXISTS bms_schema_state (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -47,6 +63,8 @@ const SCHEMA_STATEMENTS = [
     ON products (featured DESC, created_at DESC, id ASC)`,
   `CREATE INDEX IF NOT EXISTS orders_created_at_idx
     ON orders (created_at DESC, id DESC)`,
+  `CREATE INDEX IF NOT EXISTS banner_slots_slot_idx
+    ON banner_slots (slot ASC)`,
   `CREATE OR REPLACE FUNCTION bms_place_order(
     p_items JSONB,
     p_customer JSONB,
@@ -210,6 +228,26 @@ async function initialize(sql: SqlClient): Promise<void> {
       VALUES (${SEED_MARKER}, NOW()::text)
       ON CONFLICT (key) DO NOTHING
     `;
+  }
+
+  // Seed homepage banner slots once (idempotent). Existing rows are never overwritten.
+  const bannerCount = (await sql`SELECT COUNT(*)::int AS count FROM banner_slots`) as {
+    count: number;
+  }[];
+  if (Number(bannerCount[0]?.count ?? 0) === 0) {
+    for (const slot of DEFAULT_BANNER_SLOTS) {
+      await sql`
+        INSERT INTO banner_slots (
+          id, slot, enabled, tag, title, description, cta_label, href,
+          image, icon, gradient_a, gradient_b, updated_at
+        ) VALUES (
+          ${slot.id}, ${slot.slot}, ${slot.enabled}, ${slot.tag}, ${slot.title},
+          ${slot.description}, ${slot.ctaLabel}, ${slot.href}, ${slot.image},
+          ${slot.icon}, ${slot.gradientA}, ${slot.gradientB}, ${slot.updatedAt}
+        )
+        ON CONFLICT (id) DO NOTHING
+      `;
+    }
   }
 }
 

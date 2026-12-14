@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowIcon } from "@/components/icons";
+import { DEFAULT_BANNER_SLOTS, type BannerSlot } from "@/lib/banner-slots";
 
 const AUTOPLAY_MS = 2200;
 
@@ -18,68 +19,34 @@ type BannerSlide = {
   gradient: [string, string];
 };
 
-const slides: BannerSlide[] = [
-  {
-    id: "ladies-suits",
-    tag: "New arrivals",
-    title: "Ladies suits, tailored to impress.",
-    description:
-      "Unstitched and ready-to-wear suits in breathable fabrics, finished with the little details that feel special.",
-    ctaLabel: "Shop clothes",
-    href: "/clothes",
-    image: "/images/banners/ladies-suits.jpg",
-    icon: "ðŸ‘—",
-    gradient: ["#5c2a3a", "#1d1015"],
-  },
-  {
-    id: "watches",
-    tag: "Signature collection",
-    title: "Watches that make every moment count.",
-    description:
-      "Beautifully crafted couple watches with day & date displays and diamond-cut details â€” delivered across Pakistan.",
-    ctaLabel: "Shop watches",
-    href: "/watches",
-    image: "/images/banners/watches.jpg",
-    icon: "âŒš",
-    gradient: ["#4a3617", "#15110a"],
-  },
-  {
-    id: "shoes",
-    tag: "Step up",
-    title: "Shoes for every step you take.",
-    description:
-      "Comfort-first styles with premium finishes, from everyday flats to occasion-ready heels.",
-    ctaLabel: "Shop shoes",
-    href: "/shoes",
-    image: "/images/banners/shoes.jpg",
-    icon: "ðŸ‘Ÿ",
-    gradient: ["#24384d", "#10151b"],
-  },
-  {
-    id: "rings",
-    tag: "A little sparkle",
-    title: "Rings that say it beautifully.",
-    description:
-      "Delicate everyday bands and statement stones, gift-boxed and ready to celebrate the moment.",
-    ctaLabel: "Shop rings",
-    href: "/rings",
-    image: "/images/banners/rings.jpg",
-    icon: "ðŸ’",
-    gradient: ["#513d5e", "#17121d"],
-  },
-  {
-    id: "headphones",
-    tag: "Sound & style",
-    title: "Headphones made for your soundtrack.",
-    description:
-      "Crisp audio and all-day comfort, whether you are commuting, working or simply unwinding.",
-    ctaLabel: "Shop headphones",
-    href: "/headphones",
-    image: "/images/banners/headphones.jpg",
-    icon: "ðŸŽ§",
-    gradient: ["#23423f", "#0e1716"],
-  },
-];
+const DEFAULT_SLIDES: BannerSlide[] = DEFAULT_BANNER_SLOTS.map((slot) => ({
+  id: slot.id,
+  tag: slot.tag,
+  title: slot.title,
+  description: slot.description,
+  ctaLabel: slot.ctaLabel,
+  href: slot.href,
+  image: slot.image,
+  icon: slot.icon,
+  gradient: [slot.gradientA, slot.gradientB],
+}));
+
+function toSlides(slots: BannerSlot[] | undefined): BannerSlide[] {
+  if (!slots || slots.length === 0) return DEFAULT_SLIDES;
+  const enabled = slots.filter((slot) => slot.enabled);
+  const source = enabled.length > 0 ? enabled : slots;
+  return source.map((slot) => ({
+    id: slot.id,
+    tag: slot.tag,
+    title: slot.title,
+    description: slot.description,
+    ctaLabel: slot.ctaLabel,
+    href: slot.href,
+    image: slot.image,
+    icon: slot.icon || "•",
+    gradient: [slot.gradientA || "#1a1a1a", slot.gradientB || "#000000"],
+  }));
+}
 
 function SlideMedia({
   slide,
@@ -114,7 +81,8 @@ function SlideMedia({
   );
 }
 
-export function HeroBanner() {
+export function HeroBanner({ slots }: { slots?: BannerSlot[] }) {
+  const slides = toSlides(slots);
   const [active, setActive] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
@@ -124,6 +92,8 @@ export function HeroBanner() {
   // The interval below is created once and never re-created, so changing the
   // active slide, hovering or focusing cannot push the next tick back.
   const pausedRef = useRef(false);
+  const slideCountRef = useRef(slides.length);
+  slideCountRef.current = slides.length;
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -141,11 +111,13 @@ export function HeroBanner() {
   useEffect(() => {
     const interval = window.setInterval(() => {
       if (pausedRef.current) return;
-      setActive((current) => (current + 1) % slides.length);
+      setActive((current) => (current + 1) % Math.max(1, slideCountRef.current));
     }, AUTOPLAY_MS);
 
     return () => window.clearInterval(interval);
   }, []);
+
+  const safeActive = slides.length === 0 ? 0 : active % slides.length;
 
   return (
     <section
@@ -179,7 +151,7 @@ export function HeroBanner() {
 
       <div className="hero-banner-track">
         {slides.map((slide, index) => {
-          const isActive = index === active;
+          const isActive = index === safeActive;
 
           return (
             <article
@@ -215,9 +187,9 @@ export function HeroBanner() {
           <button
             key={slide.id}
             type="button"
-            className={`hero-banner-dot${index === active ? " is-active" : ""}`}
+            className={`hero-banner-dot${index === safeActive ? " is-active" : ""}`}
             aria-label={`Show ${slide.tag} banner`}
-            aria-current={index === active}
+            aria-current={index === safeActive}
             onClick={() => {
               // An explicit dot click hands control to the visitor, so the
               // automatic cycle stops instead of immediately moving on.

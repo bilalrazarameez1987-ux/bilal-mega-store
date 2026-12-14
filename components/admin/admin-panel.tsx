@@ -15,6 +15,7 @@ import { Overview } from "./overview";
 import { ProductTable } from "./product-table";
 import { ProductFormDrawer } from "./product-form-drawer";
 import { OrdersView } from "./orders-view";
+import { BannerSlotsView } from "./banner-slots-view";
 import { ConfirmDialog, type ConfirmState } from "./confirm-dialog";
 import { CheckIcon } from "./admin-icons";
 
@@ -202,7 +203,7 @@ export function AdminPanel() {
 
       <div className="admin-main">
         <Topbar
-          compact={view === "orders"}
+          compact={view === "orders" || view === "banners"}
           search={search}
           onSearch={setSearch}
           category={category}
@@ -240,6 +241,8 @@ export function AdminPanel() {
             />
           ) : view === "orders" ? (
             <OrdersView />
+          ) : view === "banners" ? (
+            <BannerSlotsView onNotify={setToast} />
           ) : (
             <div className="admin-products-view">
               <div className="admin-page-head">
@@ -255,7 +258,7 @@ export function AdminPanel() {
 
               <section className="admin-panel admin-table-panel">
                 {loading && products.length === 0 ? (
-                  <div className="admin-empty-small">Loading products…</div>
+                  <div className="admin-empty-small">Loading products...</div>
                 ) : (
                   <ProductTable
                     products={filteredProducts}
