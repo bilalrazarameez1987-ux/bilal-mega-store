@@ -46,18 +46,22 @@ export function CategoryProductCard({
   return (
     <article className="product-card category-product-card">
       <div className="product-media">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageSrc}
-          alt={product.name}
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"}
-          decoding="async"
-          className="product-image"
-          onError={() => {
-            if (imageSrc !== FALLBACK_PRODUCT_IMAGE) setImageSrc(FALLBACK_PRODUCT_IMAGE);
-          }}
-        />
+        {imageSrc ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={imageSrc}
+            alt={product.name}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
+            decoding="async"
+            className="product-image"
+            onError={() => {
+              if (FALLBACK_PRODUCT_IMAGE && imageSrc !== FALLBACK_PRODUCT_IMAGE) {
+                setImageSrc(FALLBACK_PRODUCT_IMAGE);
+              }
+            }}
+          />
+        ) : null}
         {product.badge && (
           <span className={`product-badge${product.inStock ? "" : " badge-muted"}`}>
             {product.inStock ? product.badge : "Sold out"}

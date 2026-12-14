@@ -40,12 +40,12 @@ export function discountPercent(product: Product): number {
   return Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100);
 }
 
-export const FALLBACK_PRODUCT_IMAGE = "/images/watch-black.jpeg";
+export const FALLBACK_PRODUCT_IMAGE = "";
 
 /** Accepts local paths, absolute URLs and data/blob uploads. */
 export function normalizeImageSrc(src: string | null | undefined): string {
   const value = (src ?? "").trim();
-  if (!value) return FALLBACK_PRODUCT_IMAGE;
+  if (!value) return "";
   if (
     value.startsWith("/") ||
     value.startsWith("data:") ||

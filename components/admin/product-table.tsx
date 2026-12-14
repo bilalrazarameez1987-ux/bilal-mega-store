@@ -16,7 +16,7 @@ const statusLabels: Record<string, string> = {
   "out-of-stock": "Out of Stock",
 };
 
-const FALLBACK_IMAGE = "/images/watch-black.jpeg";
+const FALLBACK_IMAGE = "";
 
 function normalizeAdminImageSrc(src: string): string {
   const value = src.trim();
@@ -79,6 +79,10 @@ export function ProductTable({
                           alt=""
                           loading="lazy"
                           onError={(event) => {
+                            if (!FALLBACK_IMAGE) {
+                              event.currentTarget.style.display = "none";
+                              return;
+                            }
                             if (event.currentTarget.src !== new URL(FALLBACK_IMAGE, window.location.origin).toString()) {
                               event.currentTarget.src = FALLBACK_IMAGE;
                             }

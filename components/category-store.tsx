@@ -114,8 +114,8 @@ export function CategoryStore({
   }
 
   const prices = products.map((p) => p.price);
-  const minPrice = Math.min(...prices);
-  const maxPrice = Math.max(...prices);
+  const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
+  const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
 
   return (
     <div className="category-store">
@@ -145,9 +145,11 @@ export function CategoryStore({
               <span className="category-meta-pill">
                 <strong>{products.length}</strong> {products.length === 1 ? "item" : "items"}
               </span>
-              <span className="category-meta-pill">
-                From <strong>{formatPrice(minPrice)}</strong> to <strong>{formatPrice(maxPrice)}</strong>
-              </span>
+              {products.length > 0 && (
+                <span className="category-meta-pill">
+                  From <strong>{formatPrice(minPrice)}</strong> to <strong>{formatPrice(maxPrice)}</strong>
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -221,11 +223,17 @@ export function CategoryStore({
           ) : (
             <div className="empty-results">
               <span aria-hidden="true">⌕</span>
-              <h3>No products match these filters</h3>
-              <p>Try clearing a filter to see more of the {category.name.toLowerCase()} collection.</p>
-              <button type="button" className="button button-primary" onClick={clearFilters}>
-                Clear filters
-              </button>
+              <h3>{products.length === 0 ? "No products available yet" : "No products match these filters"}</h3>
+              <p>
+                {products.length === 0
+                  ? `New ${category.name.toLowerCase()} will be added here soon.`
+                  : `Try clearing a filter to see more of the ${category.name.toLowerCase()} collection.`}
+              </p>
+              {products.length > 0 && (
+                <button type="button" className="button button-primary" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              )}
             </div>
           )}
         </div>

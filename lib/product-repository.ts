@@ -32,57 +32,7 @@ export const CATEGORY_OPTIONS = [
   "Accessories",
 ];
 
-const sharedFeatures = [
-  "Day & date working",
-  "Butterfly lock",
-  "Diamond cut chain",
-  "Gift box included",
-];
-
-function dated(daysAgo: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - daysAgo);
-  return date.toISOString();
-}
-
-export const DEFAULT_PRODUCTS: AdminProduct[] = [
-  {
-    id: "ah-silver-dial",
-    sku: "AH-SILVER-001",
-    name: "Premium Couple Watch – Silver Dial",
-    brand: "AL HERMAIN",
-    category: "Couple Watches",
-    price: 3000,
-    compareAtPrice: 4500,
-    stock: 24,
-    image: "/images/watch-black.jpeg",
-    description: "Silver dial with a polished golden chain, day & date and a VIP gift box.",
-    featured: true,
-    rating: 4.8,
-    reviews: 124,
-    features: sharedFeatures,
-    createdAt: dated(42),
-    updatedAt: dated(2),
-  },
-  {
-    id: "ah-gold-dial",
-    sku: "AH-GOLD-002",
-    name: "Premium Couple Watch – Gold Dial",
-    brand: "AL HERMAIN",
-    category: "Couple Watches",
-    price: 3000,
-    compareAtPrice: 4500,
-    stock: 4,
-    image: "/images/watch-blue.jpeg",
-    description: "Rich gold dial with a matching golden chain and butterfly lock.",
-    featured: true,
-    rating: 4.8,
-    reviews: 118,
-    features: sharedFeatures,
-    createdAt: dated(40),
-    updatedAt: dated(3),
-  },
-];
+export const DEFAULT_PRODUCTS: AdminProduct[] = [];
 
 export function getStockStatus(stock: number): StockStatus {
   if (stock <= 0) return "out-of-stock";
@@ -171,7 +121,7 @@ export function toStorefrontProduct(product: AdminProduct): Product {
     name: product.name,
     brand: product.brand || "AL HERMAIN",
     category: product.category,
-    image: product.image || "/images/watch-black.jpeg",
+    image: product.image || "",
     price: product.price,
     oldPrice: product.compareAtPrice ?? undefined,
     rating: product.rating,

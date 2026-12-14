@@ -28,18 +28,22 @@ export function ProductCard({ product, priority = false }: { product: Product; p
       <div className="product-media">
         {/* Use a plain img so admin-provided remote URLs, local uploads, and
             public images all render without Next image optimizer failures. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageSrc}
-          alt={product.name}
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"}
-          decoding="async"
-          className="product-image"
-          onError={() => {
-            if (imageSrc !== FALLBACK_PRODUCT_IMAGE) setImageSrc(FALLBACK_PRODUCT_IMAGE);
-          }}
-        />
+        {imageSrc ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={imageSrc}
+            alt={product.name}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
+            decoding="async"
+            className="product-image"
+            onError={() => {
+              if (FALLBACK_PRODUCT_IMAGE && imageSrc !== FALLBACK_PRODUCT_IMAGE) {
+                setImageSrc(FALLBACK_PRODUCT_IMAGE);
+              }
+            }}
+          />
+        ) : null}
         {product.badge && (
           <span className={`product-badge${product.inStock ? "" : " badge-muted"}`}>
             {product.inStock ? product.badge : "Sold out"}

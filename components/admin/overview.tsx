@@ -73,6 +73,10 @@ export function Overview({ counts, attention, onEdit, onViewProducts }: Overview
                         alt=""
                         loading="lazy"
                         onError={(event) => {
+                          if (!FALLBACK_PRODUCT_IMAGE) {
+                            event.currentTarget.style.display = "none";
+                            return;
+                          }
                           const fallback = new URL(FALLBACK_PRODUCT_IMAGE, window.location.origin).toString();
                           if (event.currentTarget.src !== fallback) event.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
                         }}
