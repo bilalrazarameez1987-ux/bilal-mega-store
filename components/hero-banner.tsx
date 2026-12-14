@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -25,10 +25,10 @@ const slides: BannerSlide[] = [
     title: "Ladies suits, tailored to impress.",
     description:
       "Unstitched and ready-to-wear suits in breathable fabrics, finished with the little details that feel special.",
-    ctaLabel: "Shop ladies suits",
-    href: "/?category=ladies-suits#catalog",
+    ctaLabel: "Shop clothes",
+    href: "/clothes",
     image: "/images/banners/ladies-suits.jpg",
-    icon: "👗",
+    icon: "ðŸ‘—",
     gradient: ["#5c2a3a", "#1d1015"],
   },
   {
@@ -36,11 +36,11 @@ const slides: BannerSlide[] = [
     tag: "Signature collection",
     title: "Watches that make every moment count.",
     description:
-      "Beautifully crafted couple watches with day & date displays and diamond-cut details — delivered across Pakistan.",
+      "Beautifully crafted couple watches with day & date displays and diamond-cut details â€” delivered across Pakistan.",
     ctaLabel: "Shop watches",
-    href: "/?category=watches#catalog",
+    href: "/watches",
     image: "/images/banners/watches.jpg",
-    icon: "⌚",
+    icon: "âŒš",
     gradient: ["#4a3617", "#15110a"],
   },
   {
@@ -50,9 +50,9 @@ const slides: BannerSlide[] = [
     description:
       "Comfort-first styles with premium finishes, from everyday flats to occasion-ready heels.",
     ctaLabel: "Shop shoes",
-    href: "/?category=shoes#catalog",
+    href: "/shoes",
     image: "/images/banners/shoes.jpg",
-    icon: "👟",
+    icon: "ðŸ‘Ÿ",
     gradient: ["#24384d", "#10151b"],
   },
   {
@@ -62,9 +62,9 @@ const slides: BannerSlide[] = [
     description:
       "Delicate everyday bands and statement stones, gift-boxed and ready to celebrate the moment.",
     ctaLabel: "Shop rings",
-    href: "/?category=rings#catalog",
+    href: "/rings",
     image: "/images/banners/rings.jpg",
-    icon: "💍",
+    icon: "ðŸ’",
     gradient: ["#513d5e", "#17121d"],
   },
   {
@@ -74,9 +74,9 @@ const slides: BannerSlide[] = [
     description:
       "Crisp audio and all-day comfort, whether you are commuting, working or simply unwinding.",
     ctaLabel: "Shop headphones",
-    href: "/?category=headphones#catalog",
+    href: "/headphones",
     image: "/images/banners/headphones.jpg",
-    icon: "🎧",
+    icon: "ðŸŽ§",
     gradient: ["#23423f", "#0e1716"],
   },
 ];
@@ -174,7 +174,7 @@ export function HeroBanner() {
       }}
     >
       <h1 className="visually-hidden">
-        Bilal Mega Store — watches, fashion, jewellery and accessories
+        Bilal Mega Store â€” watches, fashion, jewellery and accessories
       </h1>
 
       <div className="hero-banner-track">
@@ -230,3 +230,4 @@ export function HeroBanner() {
     </section>
   );
 }
+

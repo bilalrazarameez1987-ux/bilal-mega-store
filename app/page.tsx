@@ -1,7 +1,7 @@
-import { Header } from "@/components/header";
+﻿import { Header } from "@/components/header";
 import { HeroBanner } from "@/components/hero-banner";
 import { TrustBar } from "@/components/trust-bar";
-import { ProductCatalog } from "@/components/product-catalog";
+import { CategoryGrid } from "@/components/category-grid";
 import { About } from "@/components/about";
 import { Contact } from "@/components/contact";
 import { Footer } from "@/components/footer";
@@ -15,8 +15,7 @@ export default function Home() {
       <main>
         <HeroBanner />
         <TrustBar />
-        <div id="catalog" aria-hidden="true" />
-        <ProductCatalog />
+        <CategoryGrid />
         <About />
         <Contact />
       </main>

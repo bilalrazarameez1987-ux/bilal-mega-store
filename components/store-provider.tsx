@@ -18,6 +18,7 @@ import {
 } from "@/lib/orders";
 import { toStorefrontProduct } from "@/lib/product-repository";
 import { useProducts } from "@/components/product-provider";
+import { CATALOG_PRODUCTS } from "@/lib/catalog";
 
 const STORAGE_KEY = "bilal-mega-store-cart";
 
@@ -181,10 +182,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const productById = useMemo(
-    () => new Map(products.map((product) => [product.id, toStorefrontProduct(product)])),
-    [products],
-  );
+  const productById = useMemo(() => {
+    const map = new Map<string, Product>();
+    // Static catalog products (category store pages).
+    for (const product of CATALOG_PRODUCTS) map.set(product.id, product);
+    // DB-backed storefront products override when IDs match.
+    for (const product of products) map.set(product.id, toStorefrontProduct(product));
+    return map;
+  }, [products]);
 
   const value = useMemo<StoreContextValue>(() => {
     const lines: CartLine[] = items.flatMap((item) => {

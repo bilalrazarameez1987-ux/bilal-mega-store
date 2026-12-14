@@ -1,21 +1,23 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { GENERAL_MESSAGE, whatsappUrl } from "@/lib/whatsapp";
 
 const columns = [
   {
     title: "Shop",
     links: [
-      { label: "All watches", href: "#products" },
-      { label: "Couple watches", href: "#products" },
-      { label: "Gift sets", href: "#products" },
+      { label: "Watches", href: "/watches" },
+      { label: "Rings", href: "/rings" },
+      { label: "Headphones", href: "/headphones" },
+      { label: "Clothes", href: "/clothes" },
+      { label: "Shoes", href: "/shoes" },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "Our story", href: "#about" },
-      { label: "Contact", href: "#contact" },
-      { label: "Customer care", href: "#contact" },
+      { label: "Our story", href: "/#about" },
+      { label: "Contact", href: "/#contact" },
+      { label: "Customer care", href: "/#contact" },
       { label: "Admin panel", href: "/admin" },
     ],
   },
@@ -27,13 +29,13 @@ export function Footer() {
       <div className="container footer-inner">
         <div className="footer-brand">
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true">⌚</span>
+            <span className="brand-mark" aria-hidden="true">B</span>
             <span className="brand-text">
               <strong>Bilal Mega Store</strong>
-              <small>Timepieces &amp; more</small>
+              <small>Watches, rings &amp; more</small>
             </span>
           </div>
-          <p>Thoughtfully chosen watches, delivered across Pakistan.</p>
+          <p>Your one-stop shop for watches, rings, headphones, clothes, and shoes across Pakistan.</p>
           <a
             href={whatsappUrl(GENERAL_MESSAGE)}
             target="_blank"
@@ -55,7 +57,7 @@ export function Footer() {
 
         <div className="footer-column">
           <h3>Visit us</h3>
-          <p>Pakistan-wide shopping</p>
+          <p>Pakistan-wide delivery</p>
           <p>Orders &amp; support via WhatsApp</p>
         </div>
       </div>

@@ -1,34 +1,29 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useStore } from "@/components/store-provider";
-import { CartIcon, MenuIcon, CloseIcon, SearchIcon } from "@/components/icons";
+import { CartIcon, MenuIcon, CloseIcon } from "@/components/icons";
 
 const links = [
-  { href: "#home", label: "Home" },
-  { href: "#products", label: "Shop" },
-  { href: "#about", label: "About" },
-  { href: "#contact", label: "Contact" },
+  { href: "/", label: "Home" },
+  { href: "/#categories", label: "Categories" },
+  { href: "/#about", label: "About" },
+  { href: "/#contact", label: "Contact" },
 ];
 
 export function Header() {
-  const { itemCount, openCart, search, setSearch } = useStore();
+  const { itemCount, openCart } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
-
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
-  }
 
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link href="#home" className="brand" onClick={() => setMenuOpen(false)}>
-          <span className="brand-mark" aria-hidden="true">⌚</span>
+        <Link href="/" className="brand" onClick={() => setMenuOpen(false)}>
+          <span className="brand-mark" aria-hidden="true">B</span>
           <span className="brand-text">
             <strong>Bilal Mega Store</strong>
-            <small>Timepieces &amp; more</small>
+            <small>Watches, rings &amp; more</small>
           </span>
         </Link>
 
@@ -45,17 +40,6 @@ export function Header() {
         </nav>
 
         <div className="header-actions">
-          <form className="search-box" role="search" onSubmit={handleSearch}>
-            <SearchIcon className="search-icon" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search watches..."
-              aria-label="Search watches"
-            />
-          </form>
-
           <button
             type="button"
             className="cart-button"
@@ -76,17 +60,6 @@ export function Header() {
             {menuOpen ? <CloseIcon className="menu-icon" /> : <MenuIcon className="menu-icon" />}
           </button>
         </div>
-
-        <form className="mobile-search" role="search" onSubmit={handleSearch}>
-          <SearchIcon className="search-icon" />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search watches..."
-            aria-label="Search watches"
-          />
-        </form>
       </div>
     </header>
   );
