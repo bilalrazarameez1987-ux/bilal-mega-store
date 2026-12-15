@@ -8,6 +8,7 @@ import {
   type AdminProduct,
   type ProductInput,
 } from "@/lib/product-repository";
+import { CATEGORY_NAME_BY_SLUG, normalizeCategorySlug } from "@/lib/catalog";
 
 type Errors = Partial<Record<"name" | "price" | "stock" | "category", string>>;
 
@@ -136,7 +137,11 @@ type ProductFormDrawerProps = {
 function toInput(product: AdminProduct | null): ProductInput {
   if (!product) return createEmptyProduct();
   const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = product;
-  return rest;
+  const categorySlug = normalizeCategorySlug(rest.category);
+  return {
+    ...rest,
+    category: categorySlug ? CATEGORY_NAME_BY_SLUG[categorySlug] : "",
+  };
 }
 
 export function ProductFormDrawer({
@@ -294,10 +299,6 @@ export function ProductFormDrawer({
                   className={errors.category ? "has-error" : ""}
                 >
                   <option value="">Select category</option>
-                  {form.category &&
-                  !CATEGORY_OPTIONS.includes(form.category as (typeof CATEGORY_OPTIONS)[number]) ? (
-                    <option value={form.category}>{form.category} (current)</option>
-                  ) : null}
                   {CATEGORY_OPTIONS.map((category) => (
                     <option key={category} value={category}>
                       {category}

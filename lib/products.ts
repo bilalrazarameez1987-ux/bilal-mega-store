@@ -1,9 +1,9 @@
 export const CATEGORY_OPTIONS = [
-  "Couple Watches",
-  "Men's Watches",
-  "Women's Watches",
-  "Gift Sets",
-  "Accessories",
+  "Watches",
+  "Clothes",
+  "Rings",
+  "Shoes",
+  "Headphones",
 ] as const;
 
 export const SORT_OPTIONS = [

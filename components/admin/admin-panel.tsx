@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useProducts } from "@/components/product-provider";
 import { readErrorMessage } from "@/lib/http-error";
 import {
+  CATEGORY_OPTIONS,
   getStockStatus,
   type AdminProduct,
   type ProductInput,
@@ -34,6 +35,14 @@ export function AdminPanel() {
     replaceProducts,
     resetDemoData,
   } = useProducts();
+
+  const adminCategories = useMemo(() => {
+    const used = new Set(products.map((product) => product.category));
+    const extras = Array.from(used).filter(
+      (category) => !CATEGORY_OPTIONS.includes(category as (typeof CATEGORY_OPTIONS)[number]),
+    );
+    return [...CATEGORY_OPTIONS, ...extras];
+  }, [products]);
 
   const [view, setView] = useState<AdminView>("products");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -208,7 +217,7 @@ export function AdminPanel() {
           onSearch={setSearch}
           category={category}
           onCategory={setCategory}
-          categories={categories}
+          categories={adminCategories}
           onAddProduct={openAdd}
           onOpenSidebar={() => setSidebarOpen(true)}
           onExport={handleExport}
@@ -278,7 +287,7 @@ export function AdminPanel() {
         <ProductFormDrawer
           key={formProduct === "new" ? "new" : formProduct.id}
           product={formProduct === "new" ? null : formProduct}
-          categories={categories}
+          categories={adminCategories}
           saving={isMutating}
           onClose={() => setFormProduct(null)}
           onSave={handleSave}

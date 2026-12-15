@@ -9,6 +9,7 @@ import {
   STORE_CATEGORIES,
   getCategoryBySlug,
   getProductsByCategory,
+  normalizeCategorySlug,
   type CatalogProduct,
   type CategorySlug,
 } from "@/lib/catalog";
@@ -31,26 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function matchesCategorySlug(categoryValue: string, slug: CategorySlug): boolean {
-  const value = categoryValue.trim().toLowerCase();
-  if (!value) return false;
-  if (value === slug) return true;
-
-  if (slug === "watches") {
-    return value.includes("watch") || value === "gift sets" || value === "gift set";
-  }
-  if (slug === "rings") {
-    return value.includes("ring") || value.includes("accessor") || value.includes("jewel");
-  }
-  if (slug === "headphones") {
-    return value.includes("headphone") || value.includes("earbud") || value.includes("earphone") || value.includes("audio");
-  }
-  if (slug === "clothes") {
-    return value.includes("cloth") || value.includes("shirt") || value.includes("suit") || value.includes("dress") || value.includes("apparel");
-  }
-  if (slug === "shoes") {
-    return value.includes("shoe") || value.includes("sneaker") || value.includes("footwear") || value.includes("sandal");
-  }
-  return false;
+  return normalizeCategorySlug(categoryValue) === slug;
 }
 
 async function getDbProductsForCategory(slug: CategorySlug): Promise<CatalogProduct[]> {

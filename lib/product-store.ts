@@ -1,5 +1,6 @@
 import { ensureDatabase, seedProducts } from "./db";
 import { HttpError } from "./http-error";
+import { CATEGORY_NAME_BY_SLUG, normalizeCategorySlug } from "./catalog";
 import {
   DEFAULT_PRODUCTS,
   createId,
@@ -127,15 +128,26 @@ function generateSku(): string {
   return `AH-${createId().replace(/[^a-zA-Z0-9]/g, "").slice(0, 10).toUpperCase()}`;
 }
 
-function parseProductInput(value: unknown): AdminProduct {
+function parseProductInput(
+  value: unknown,
+  options?: { requireKnownCategory?: boolean },
+): AdminProduct {
   const item = asRecord(value, "Product");
 
   const name = readText(item.name, { label: "Product name", max: 160, required: true });
-  const category = readText(item.category, {
+  const rawCategory = readText(item.category, {
     label: "Category",
     max: 100,
     fallback: "Uncategorized",
   });
+  const categorySlug = normalizeCategorySlug(rawCategory);
+  if (!categorySlug && options?.requireKnownCategory !== false) {
+    throw new HttpError(
+      400,
+      "Category must be one of: Watches, Clothes, Rings, Shoes, Headphones.",
+    );
+  }
+  const category = categorySlug ? CATEGORY_NAME_BY_SLUG[categorySlug] : rawCategory;
   const price = readNumber(item.price, { label: "Price", min: 1, integer: true });
 
   return {
@@ -281,6 +293,7 @@ export async function updateProduct(id: string, patch: unknown): Promise<AdminPr
 
   const rawPatch = asRecord(patch, "Product update");
   const merged: Record<string, unknown> = { ...mapRowToProduct(existing) };
+  const categoryTouched = Object.prototype.hasOwnProperty.call(rawPatch, "category");
   for (const field of PRODUCT_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(rawPatch, field)) {
       merged[field] = rawPatch[field];
@@ -291,7 +304,7 @@ export async function updateProduct(id: string, patch: unknown): Promise<AdminPr
   merged.createdAt = toIso(existing.created_at);
   delete merged.updatedAt;
 
-  const product = parseProductInput(merged);
+  const product = parseProductInput(merged, { requireKnownCategory: categoryTouched });
   const values = productValues({ ...product, updatedAt: new Date().toISOString() });
 
   try {
@@ -338,7 +351,7 @@ export async function importProducts(
     throw new HttpError(400, "Import is limited to 500 products.");
   }
 
-  const products = rawProducts.map(parseProductInput);
+  const products = rawProducts.map((item) => parseProductInput(item));
   const sql = await ensureDatabase();
 
   try {

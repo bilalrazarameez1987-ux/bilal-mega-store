@@ -1,4 +1,5 @@
 import type { Product } from "./products";
+import { CATEGORY_NAME_BY_SLUG, normalizeCategorySlug } from "./catalog";
 
 export const LOW_STOCK_THRESHOLD = 5;
 
@@ -82,6 +83,10 @@ export function normalizeProduct(value: unknown): AdminProduct | null {
     ? item.features.filter((feature): feature is string => typeof feature === "string")
     : [];
 
+  const rawCategory =
+    typeof item.category === "string" && item.category.trim() ? item.category.trim() : "Uncategorized";
+  const categorySlug = normalizeCategorySlug(rawCategory);
+
   return {
     id: typeof item.id === "string" && item.id ? item.id : createId(),
     sku: typeof item.sku === "string" ? item.sku : "",
@@ -90,7 +95,7 @@ export function normalizeProduct(value: unknown): AdminProduct | null {
       typeof item.brand === "string" && item.brand.trim()
         ? item.brand.trim().slice(0, 100)
         : "AL HERMAIN",
-    category: typeof item.category === "string" && item.category ? item.category : "Uncategorized",
+    category: categorySlug ? CATEGORY_NAME_BY_SLUG[categorySlug] : rawCategory,
     price,
     compareAtPrice:
       compareAt === null || compareAt === undefined || compareAt === ""

@@ -48,6 +48,48 @@ export function isCategorySlug(slug: string): slug is CategorySlug {
   return STORE_CATEGORIES.some((category) => category.slug === slug);
 }
 
+export const CATEGORY_NAME_BY_SLUG: Record<CategorySlug, string> = {
+  watches: "Watches",
+  clothes: "Clothes",
+  rings: "Rings",
+  shoes: "Shoes",
+  headphones: "Headphones",
+};
+
+/** Maps a stored category name/slug to one of the 5 canonical category slugs. */
+export function normalizeCategorySlug(value: string): CategorySlug | null {
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return null;
+
+  for (const category of STORE_CATEGORIES) {
+    if (normalized === category.slug || normalized === category.name.toLowerCase()) {
+      return category.slug;
+    }
+  }
+
+  // Legacy watch-store category names from older catalog versions.
+  if (
+    normalized === "couple watches" ||
+    normalized === "men's watches" ||
+    normalized === "women's watches" ||
+    normalized === "mens watches" ||
+    normalized === "womens watches" ||
+    normalized === "gift sets" ||
+    normalized === "gift set" ||
+    normalized === "accessories" ||
+    normalized === "accessory"
+  ) {
+    return "watches";
+  }
+
+  return null;
+}
+
+export function normalizeCategoryName(value: string): string {
+  const slug = normalizeCategorySlug(value);
+  return slug ? CATEGORY_NAME_BY_SLUG[slug] : value.trim();
+}
+
 export type CatalogProduct = {
   id: string;
   name: string;
