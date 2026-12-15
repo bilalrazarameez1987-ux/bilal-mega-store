@@ -15,6 +15,8 @@ import {
 } from "@/lib/catalog";
 import { listProducts } from "@/lib/product-store";
 
+export const dynamic = "force-dynamic";
+
 type Props = { params: Promise<{ category: string }> };
 
 export function generateStaticParams() {
