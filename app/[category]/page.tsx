@@ -56,6 +56,8 @@ async function getDbProductsForCategory(slug: CategorySlug): Promise<CatalogProd
         description: product.description,
         features: product.features,
         inStock: product.stock > 0,
+        // Category-specific attributes (used by storefront filters/specs).
+        ...(product.attributes ?? {}),
       }));
   } catch {
     return [];

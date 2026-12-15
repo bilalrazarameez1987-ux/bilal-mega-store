@@ -26,9 +26,11 @@ const SCHEMA_STATEMENTS = [
     rating NUMERIC(3,2) DEFAULT 5.0,
     reviews INTEGER NOT NULL DEFAULT 0,
     features JSONB NOT NULL DEFAULT '[]'::jsonb,
+    attributes JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
   )`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS attributes JSONB NOT NULL DEFAULT '{}'::jsonb`,
   `CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,
     customer_name TEXT,
@@ -179,7 +181,7 @@ export async function seedProducts(
         INSERT INTO products (
           id, sku, name, brand, category, price, compare_at_price,
           stock, image, description, featured, rating, reviews,
-          features, created_at, updated_at
+          features, attributes, created_at, updated_at
         ) VALUES (
           ${product.id},
           ${product.sku},
@@ -195,6 +197,7 @@ export async function seedProducts(
           ${product.rating},
           ${product.reviews},
           ${JSON.stringify(product.features)}::jsonb,
+          ${JSON.stringify(product.attributes ?? {})}::jsonb,
           ${toTimestamp(product.createdAt)},
           ${toTimestamp(product.updatedAt)}
         )

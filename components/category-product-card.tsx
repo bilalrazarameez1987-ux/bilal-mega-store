@@ -15,8 +15,10 @@ function specLine(product: CatalogProduct): string {
       return [product.material, product.ringSize ? `Size ${product.ringSize}` : null].filter(Boolean).join(" · ");
     case "headphones":
       return product.headphoneType ?? "";
-    case "clothes":
-      return [product.genderFit, product.size ? `Size ${product.size}` : null].filter(Boolean).join(" · ");
+    case "clothes": {
+      const sizeLabel = product.sizes && product.sizes.length > 0 ? `Sizes ${product.sizes.join(", ")}` : null;
+      return [product.genderFit, sizeLabel].filter(Boolean).join(" · ");
+    }
     case "shoes":
       return [product.style, product.shoeSize ? `Size ${product.shoeSize}` : null].filter(Boolean).join(" · ");
   }

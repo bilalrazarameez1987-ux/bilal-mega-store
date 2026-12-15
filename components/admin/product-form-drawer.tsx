@@ -8,15 +8,52 @@ import {
   type AdminProduct,
   type ProductInput,
 } from "@/lib/product-repository";
-import { CATEGORY_NAME_BY_SLUG, normalizeCategorySlug } from "@/lib/catalog";
+import {
+  CATEGORY_NAME_BY_SLUG,
+  CLOTHING_FITS,
+  CLOTHING_SIZES,
+  HEADPHONE_TYPES,
+  RING_MATERIALS,
+  SHOE_STYLES,
+  WATCH_MOVEMENTS,
+  WATCH_STRAP_MATERIALS,
+  normalizeCategorySlug,
+  type CategorySlug,
+  type ProductAttributes,
+} from "@/lib/catalog";
 
-type Errors = Partial<Record<"name" | "price" | "stock" | "category", string>>;
+type Errors = Partial<
+  Record<
+    | "name"
+    | "price"
+    | "stock"
+    | "category"
+    | "strapMaterial"
+    | "movement"
+    | "material"
+    | "ringSize"
+    | "headphoneType"
+    | "sizes"
+    | "genderFit"
+    | "shoeSize"
+    | "style",
+    string
+  >
+>;
 
 // Uploads travel inside a JSON request body and are stored as text in Postgres.
 // Keep them small so phone photos always save, even on mobile data.
 const MAX_DATA_URL_LENGTH = 700_000;
 const MAX_IMAGE_DIMENSION = 1400;
 const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
+
+const CATEGORY_META: Record<CategorySlug, { label: string; hint: string; icon: string }> = {
+  watches: { label: "Watches", hint: "Strap & movement", icon: "⌚" },
+  rings: { label: "Rings", hint: "Material & size", icon: "💍" },
+  headphones: { label: "Headphones", hint: "Audio type", icon: "🎧" },
+  clothes: { label: "Clothes", hint: "Sizes & fit", icon: "👕" },
+  shoes: { label: "Shoes", hint: "Size & style", icon: "👟" },
+};
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -141,12 +178,47 @@ function toInput(product: AdminProduct | null): ProductInput {
   return {
     ...rest,
     category: categorySlug ? CATEGORY_NAME_BY_SLUG[categorySlug] : "",
+    attributes: categorySlug ? rest.attributes ?? {} : {},
   };
+}
+
+function sanitizeAttributesForCategory(
+  categorySlug: CategorySlug | null,
+  attributes: ProductAttributes,
+): ProductAttributes {
+  switch (categorySlug) {
+    case "watches":
+      return {
+        ...(attributes.strapMaterial ? { strapMaterial: attributes.strapMaterial } : {}),
+        ...(attributes.movement ? { movement: attributes.movement } : {}),
+      };
+    case "rings":
+      return {
+        ...(attributes.material ? { material: attributes.material } : {}),
+        ...(attributes.ringSize?.trim() ? { ringSize: attributes.ringSize.trim() } : {}),
+      };
+    case "headphones":
+      return {
+        ...(attributes.headphoneType ? { headphoneType: attributes.headphoneType } : {}),
+      };
+    case "clothes":
+      return {
+        ...(attributes.sizes && attributes.sizes.length > 0 ? { sizes: attributes.sizes } : {}),
+        ...(attributes.genderFit ? { genderFit: attributes.genderFit } : {}),
+      };
+    case "shoes":
+      return {
+        ...(attributes.shoeSize?.trim() ? { shoeSize: attributes.shoeSize.trim() } : {}),
+        ...(attributes.style ? { style: attributes.style } : {}),
+      };
+    default:
+      return {};
+  }
 }
 
 export function ProductFormDrawer({
   product,
-  categories,
+  categories: _categories,
   saving = false,
   onClose,
   onSave,
@@ -173,6 +245,45 @@ export function ProductFormDrawer({
   function update<K extends keyof ProductInput>(key: K, value: ProductInput[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
+  }
+
+  function updateAttribute<K extends keyof ProductAttributes>(key: K, value: ProductAttributes[K]) {
+    setForm((previous) => ({
+      ...previous,
+      attributes: { ...(previous.attributes ?? {}), [key]: value },
+    }));
+    setErrors((previous) => ({ ...previous, [key]: undefined }));
+  }
+
+  function selectCategory(categoryName: string) {
+    const nextSlug = normalizeCategorySlug(categoryName);
+    setForm((previous) => {
+      const previousSlug = normalizeCategorySlug(previous.category);
+      // Cleanly reset category-specific fields when switching categories.
+      const nextAttributes = previousSlug === nextSlug ? previous.attributes ?? {} : {};
+      return {
+        ...previous,
+        category: categoryName,
+        attributes: nextAttributes,
+      };
+    });
+    setErrors({});
+  }
+
+  function toggleClothingSize(size: "S" | "M" | "L" | "XL") {
+    setForm((previous) => {
+      const current = previous.attributes?.sizes ?? [];
+      const next = current.includes(size)
+        ? current.filter((entry) => entry !== size)
+        : [...current, size];
+      // Keep a stable display order.
+      const ordered = (["S", "M", "L", "XL"] as const).filter((entry) => next.includes(entry));
+      return {
+        ...previous,
+        attributes: { ...(previous.attributes ?? {}), sizes: ordered },
+      };
+    });
+    setErrors((previous) => ({ ...previous, sizes: undefined }));
   }
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -206,6 +317,8 @@ export function ProductFormDrawer({
     if (saving || processing) return;
 
     const nextErrors: Errors = {};
+    const categorySlug = normalizeCategorySlug(form.category);
+
     if (!form.name.trim()) nextErrors.name = "Product name is required.";
     if (!Number.isFinite(form.price) || form.price <= 0) {
       nextErrors.price = "Price must be greater than 0.";
@@ -213,11 +326,31 @@ export function ProductFormDrawer({
     if (!Number.isInteger(form.stock) || form.stock < 0) {
       nextErrors.stock = "Stock must be a whole number of 0 or more.";
     }
-    if (!form.category.trim()) nextErrors.category = "Choose or type a category.";
+    if (!categorySlug) {
+      nextErrors.category = "Please select a product category before uploading.";
+    }
+
+    // Category-specific required attribute validation (ensures storefront filters work).
+    const attrs = form.attributes ?? {};
+    if (categorySlug === "watches") {
+      if (!attrs.strapMaterial) nextErrors.strapMaterial = "Select a strap material.";
+      if (!attrs.movement) nextErrors.movement = "Select a movement type.";
+    } else if (categorySlug === "rings") {
+      if (!attrs.material) nextErrors.material = "Select a ring material.";
+      if (!attrs.ringSize?.trim()) nextErrors.ringSize = "Enter a ring size.";
+    } else if (categorySlug === "headphones") {
+      if (!attrs.headphoneType) nextErrors.headphoneType = "Select a headphone type.";
+    } else if (categorySlug === "clothes") {
+      if (!attrs.sizes || attrs.sizes.length === 0) nextErrors.sizes = "Select at least one available size.";
+      if (!attrs.genderFit) nextErrors.genderFit = "Select a fit.";
+    } else if (categorySlug === "shoes") {
+      if (!attrs.shoeSize?.trim()) nextErrors.shoeSize = "Enter a shoe size.";
+      if (!attrs.style) nextErrors.style = "Select a shoe style.";
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      onNotify("Please fix the highlighted fields.");
+      onNotify(nextErrors.category ?? "Please fix the highlighted fields.");
       return;
     }
 
@@ -225,17 +358,20 @@ export function ProductFormDrawer({
       ...form,
       name: form.name.trim(),
       sku: form.sku.trim() || `AH-${Date.now().toString(36).toUpperCase()}`,
-      category: form.category.trim(),
+      category: categorySlug ? CATEGORY_NAME_BY_SLUG[categorySlug] : form.category.trim(),
       description: form.description.trim(),
       image: form.image.trim(),
       compareAtPrice:
         form.compareAtPrice && form.compareAtPrice > 0 ? form.compareAtPrice : null,
       stock: Math.floor(form.stock),
       price: Number(form.price),
+      attributes: sanitizeAttributesForCategory(categorySlug, attrs),
     };
 
     await onSave(cleaned, product?.id);
   }
+
+  const selectedSlug = normalizeCategorySlug(form.category);
 
   return (
     <div className="admin-drawer-layer">
@@ -265,6 +401,226 @@ export function ProductFormDrawer({
 
         <form onSubmit={handleSubmit} className="admin-form-body" noValidate>
           <div className="admin-form-section">
+            <div className="admin-section-title-row">
+              <h3>Category <em className="admin-required-mark">*</em></h3>
+              <span className="admin-section-note">Choose where this product appears</span>
+            </div>
+            <p className="admin-field-help">
+              Select one store category. The product will only appear in that store and its filters.
+            </p>
+
+            <div
+              className={`admin-category-picker${errors.category ? " has-error" : ""}`}
+              role="radiogroup"
+              aria-label="Product category"
+              aria-invalid={Boolean(errors.category)}
+            >
+              {CATEGORY_OPTIONS.map((categoryName) => {
+                const slug = normalizeCategorySlug(categoryName) as CategorySlug;
+                const meta = CATEGORY_META[slug];
+                const active = form.category === categoryName;
+                return (
+                  <button
+                    key={categoryName}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`admin-category-option${active ? " is-active" : ""}`}
+                    onClick={() => selectCategory(categoryName)}
+                  >
+                    <span className="admin-category-option-icon" aria-hidden="true">{meta.icon}</span>
+                    <span className="admin-category-option-body">
+                      <strong>{meta.label}</strong>
+                      <small>{meta.hint}</small>
+                    </span>
+                    <span className="admin-category-option-check" aria-hidden="true">
+                      {active ? "✓" : ""}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {errors.category && <small className="admin-error">{errors.category}</small>}
+          </div>
+
+          {selectedSlug && (
+            <div className="admin-form-section admin-form-section-accent">
+              <div className="admin-section-title-row">
+                <h3>{CATEGORY_META[selectedSlug].label} details</h3>
+                <span className="admin-category-badge-inline">{CATEGORY_META[selectedSlug].label}</span>
+              </div>
+              <p className="admin-field-help">
+                These fields power the filters on the {CATEGORY_META[selectedSlug].label.toLowerCase()} store page.
+              </p>
+
+              {selectedSlug === "watches" && (
+                <div className="admin-field-grid">
+                  <label className="admin-field">
+                    <span>Strap material <em>*</em></span>
+                    <select
+                      value={form.attributes?.strapMaterial ?? ""}
+                      onChange={(event) =>
+                        updateAttribute("strapMaterial", (event.target.value || undefined) as ProductAttributes["strapMaterial"])
+                      }
+                      className={errors.strapMaterial ? "has-error" : ""}
+                    >
+                      <option value="">Select strap material</option>
+                      {WATCH_STRAP_MATERIALS.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                    {errors.strapMaterial && <small className="admin-error">{errors.strapMaterial}</small>}
+                  </label>
+
+                  <label className="admin-field">
+                    <span>Movement <em>*</em></span>
+                    <select
+                      value={form.attributes?.movement ?? ""}
+                      onChange={(event) =>
+                        updateAttribute("movement", (event.target.value || undefined) as ProductAttributes["movement"])
+                      }
+                      className={errors.movement ? "has-error" : ""}
+                    >
+                      <option value="">Select movement</option>
+                      {WATCH_MOVEMENTS.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                    {errors.movement && <small className="admin-error">{errors.movement}</small>}
+                  </label>
+                </div>
+              )}
+
+              {selectedSlug === "rings" && (
+                <div className="admin-field-grid">
+                  <label className="admin-field">
+                    <span>Material <em>*</em></span>
+                    <select
+                      value={form.attributes?.material ?? ""}
+                      onChange={(event) =>
+                        updateAttribute("material", (event.target.value || undefined) as ProductAttributes["material"])
+                      }
+                      className={errors.material ? "has-error" : ""}
+                    >
+                      <option value="">Select material</option>
+                      {RING_MATERIALS.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                    {errors.material && <small className="admin-error">{errors.material}</small>}
+                  </label>
+
+                  <label className="admin-field">
+                    <span>Ring size <em>*</em></span>
+                    <input
+                      type="text"
+                      value={form.attributes?.ringSize ?? ""}
+                      onChange={(event) => updateAttribute("ringSize", event.target.value)}
+                      placeholder="e.g. 7, 18, Adjustable"
+                      className={errors.ringSize ? "has-error" : ""}
+                    />
+                    {errors.ringSize && <small className="admin-error">{errors.ringSize}</small>}
+                  </label>
+                </div>
+              )}
+
+              {selectedSlug === "headphones" && (
+                <label className="admin-field">
+                  <span>Type <em>*</em></span>
+                  <select
+                    value={form.attributes?.headphoneType ?? ""}
+                    onChange={(event) =>
+                      updateAttribute("headphoneType", (event.target.value || undefined) as ProductAttributes["headphoneType"])
+                    }
+                    className={errors.headphoneType ? "has-error" : ""}
+                  >
+                    <option value="">Select headphone type</option>
+                    {HEADPHONE_TYPES.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                  {errors.headphoneType && <small className="admin-error">{errors.headphoneType}</small>}
+                </label>
+              )}
+
+              {selectedSlug === "clothes" && (
+                <div className="admin-field-stack">
+                  <div className="admin-field">
+                    <span>Available sizes <em>*</em></span>
+                    <div className={`admin-size-pills${errors.sizes ? " has-error" : ""}`} role="group" aria-label="Available sizes">
+                      {CLOTHING_SIZES.map((size) => {
+                        const active = (form.attributes?.sizes ?? []).includes(size);
+                        return (
+                          <button
+                            key={size}
+                            type="button"
+                            className={`admin-size-pill${active ? " is-active" : ""}`}
+                            aria-pressed={active}
+                            onClick={() => toggleClothingSize(size)}
+                          >
+                            {size}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {errors.sizes && <small className="admin-error">{errors.sizes}</small>}
+                  </div>
+
+                  <label className="admin-field">
+                    <span>Gender / Fit <em>*</em></span>
+                    <select
+                      value={form.attributes?.genderFit ?? ""}
+                      onChange={(event) =>
+                        updateAttribute("genderFit", (event.target.value || undefined) as ProductAttributes["genderFit"])
+                      }
+                      className={errors.genderFit ? "has-error" : ""}
+                    >
+                      <option value="">Select fit</option>
+                      {CLOTHING_FITS.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                    {errors.genderFit && <small className="admin-error">{errors.genderFit}</small>}
+                  </label>
+                </div>
+              )}
+
+              {selectedSlug === "shoes" && (
+                <div className="admin-field-grid">
+                  <label className="admin-field">
+                    <span>Shoe size <em>*</em></span>
+                    <input
+                      type="text"
+                      value={form.attributes?.shoeSize ?? ""}
+                      onChange={(event) => updateAttribute("shoeSize", event.target.value)}
+                      placeholder="e.g. 40, 42, 44"
+                      className={errors.shoeSize ? "has-error" : ""}
+                    />
+                    {errors.shoeSize && <small className="admin-error">{errors.shoeSize}</small>}
+                  </label>
+
+                  <label className="admin-field">
+                    <span>Style <em>*</em></span>
+                    <select
+                      value={form.attributes?.style ?? ""}
+                      onChange={(event) =>
+                        updateAttribute("style", (event.target.value || undefined) as ProductAttributes["style"])
+                      }
+                      className={errors.style ? "has-error" : ""}
+                    >
+                      <option value="">Select style</option>
+                      {SHOE_STYLES.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                    {errors.style && <small className="admin-error">{errors.style}</small>}
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="admin-form-section">
             <h3>Basic information</h3>
 
             <label className="admin-field">
@@ -292,23 +648,6 @@ export function ProductFormDrawer({
 
             <div className="admin-field-grid">
               <label className="admin-field">
-                <span>Category <em>*</em></span>
-                <select
-                  value={form.category}
-                  onChange={(event) => update("category", event.target.value)}
-                  className={errors.category ? "has-error" : ""}
-                >
-                  <option value="">Select category</option>
-                  {CATEGORY_OPTIONS.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-                {errors.category && <small className="admin-error">{errors.category}</small>}
-              </label>
-
-              <label className="admin-field">
                 <span>SKU / ID</span>
                 <input
                   type="text"
@@ -317,6 +656,12 @@ export function ProductFormDrawer({
                   placeholder="Auto-generated if blank"
                 />
               </label>
+              <div className="admin-field">
+                <span>Store category</span>
+                <div className="admin-readonly-pill" aria-live="polite">
+                  {selectedSlug ? CATEGORY_META[selectedSlug].label : "Not selected yet"}
+                </div>
+              </div>
             </div>
 
             <label className="admin-field">

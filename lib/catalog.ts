@@ -92,6 +92,31 @@ export function normalizeCategoryName(value: string): string {
   return slug ? CATEGORY_NAME_BY_SLUG[slug] : value.trim();
 }
 
+export type ProductAttributes = {
+  // Watches
+  strapMaterial?: "Leather" | "Metal" | "Silicone";
+  movement?: "Analog" | "Digital" | "Smart";
+  // Rings
+  material?: "Gold" | "Silver" | "Titanium";
+  ringSize?: string;
+  // Headphones
+  headphoneType?: "Over-Ear" | "In-Ear" | "Wireless/ANC";
+  // Clothes
+  sizes?: ("S" | "M" | "L" | "XL")[];
+  genderFit?: "Men" | "Women" | "Unisex";
+  // Shoes
+  shoeSize?: string;
+  style?: "Sneakers" | "Formal" | "Running";
+};
+
+export const WATCH_STRAP_MATERIALS = ["Leather", "Metal", "Silicone"] as const;
+export const WATCH_MOVEMENTS = ["Analog", "Digital", "Smart"] as const;
+export const RING_MATERIALS = ["Gold", "Silver", "Titanium"] as const;
+export const HEADPHONE_TYPES = ["Over-Ear", "In-Ear", "Wireless/ANC"] as const;
+export const CLOTHING_SIZES = ["S", "M", "L", "XL"] as const;
+export const CLOTHING_FITS = ["Men", "Women", "Unisex"] as const;
+export const SHOE_STYLES = ["Sneakers", "Formal", "Running"] as const;
+
 export type CatalogProduct = {
   id: string;
   name: string;
@@ -106,21 +131,7 @@ export type CatalogProduct = {
   description: string;
   features: string[];
   inStock: boolean;
-  // Watches
-  strapMaterial?: "Leather" | "Metal" | "Silicone";
-  movement?: "Analog" | "Digital" | "Smart";
-  // Rings
-  material?: "Gold" | "Silver" | "Titanium";
-  ringSize?: string;
-  // Headphones
-  headphoneType?: "Over-Ear" | "In-Ear" | "Wireless/ANC";
-  // Clothes
-  size?: "S" | "M" | "L" | "XL";
-  genderFit?: "Men" | "Women" | "Unisex";
-  // Shoes
-  shoeSize?: string;
-  style?: "Sneakers" | "Formal" | "Running";
-};
+} & ProductAttributes;
 
 export const CATALOG_PRODUCTS: CatalogProduct[] = [];
 

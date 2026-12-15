@@ -20,7 +20,7 @@ type FilterKey =
   | "material"
   | "ringSize"
   | "headphoneType"
-  | "size"
+  | "sizes"
   | "genderFit"
   | "shoeSize"
   | "style";
@@ -35,9 +35,21 @@ function uniqueValues(products: CatalogProduct[], key: FilterKey): string[] {
   const seen = new Set<string>();
   for (const product of products) {
     const value = product[key];
-    if (typeof value === "string" && value.trim()) seen.add(value);
+    if (typeof value === "string" && value.trim()) {
+      seen.add(value);
+    } else if (Array.isArray(value)) {
+      for (const entry of value) {
+        if (typeof entry === "string" && entry.trim()) seen.add(entry);
+      }
+    }
   }
   return Array.from(seen);
+}
+
+function matchesFilter(product: CatalogProduct, key: FilterKey, selected: string): boolean {
+  const value = product[key];
+  if (Array.isArray(value)) return value.includes(selected as never);
+  return value === selected;
 }
 
 function filtersForCategory(category: StoreCategory, products: CatalogProduct[]): FilterDef[] {
@@ -58,7 +70,7 @@ function filtersForCategory(category: StoreCategory, products: CatalogProduct[])
       ];
     case "clothes":
       return [
-        { key: "size", label: "Size", options: ["S", "M", "L", "XL"] },
+        { key: "sizes", label: "Size", options: ["S", "M", "L", "XL"] },
         { key: "genderFit", label: "Fit", options: ["Men", "Women", "Unisex"] },
       ];
     case "shoes":
@@ -86,7 +98,7 @@ export function CategoryStore({
       return filterDefs.every((def) => {
         const selected = filters[def.key];
         if (!selected) return true;
-        return product[def.key] === selected;
+        return matchesFilter(product, def.key, selected);
       });
     });
 

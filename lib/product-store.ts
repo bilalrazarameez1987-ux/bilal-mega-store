@@ -4,6 +4,7 @@ import { CATEGORY_NAME_BY_SLUG, normalizeCategorySlug } from "./catalog";
 import {
   DEFAULT_PRODUCTS,
   createId,
+  normalizeAttributes,
   type AdminProduct,
   type ProductInput,
 } from "./product-repository";
@@ -23,6 +24,7 @@ type ProductRow = {
   rating: number | string;
   reviews: number | string;
   features: unknown;
+  attributes: unknown;
   created_at: string | Date;
   updated_at: string | Date;
 };
@@ -41,6 +43,7 @@ const PRODUCT_FIELDS = [
   "rating",
   "reviews",
   "features",
+  "attributes",
 ] as const satisfies readonly (keyof ProductInput)[];
 
 function asRecord(value: unknown, label: string): Record<string, unknown> {
@@ -118,6 +121,39 @@ function readFeatures(value: unknown): string[] {
     .slice(0, 50);
 }
 
+function readAttributes(value: unknown, categorySlug: string | null): AdminProduct["attributes"] {
+  const attrs = normalizeAttributes(value);
+  // Keep only attributes that belong to the selected category to prevent stale cross-category data.
+  switch (categorySlug) {
+    case "watches":
+      return {
+        ...(attrs.strapMaterial ? { strapMaterial: attrs.strapMaterial } : {}),
+        ...(attrs.movement ? { movement: attrs.movement } : {}),
+      };
+    case "rings":
+      return {
+        ...(attrs.material ? { material: attrs.material } : {}),
+        ...(attrs.ringSize ? { ringSize: attrs.ringSize } : {}),
+      };
+    case "headphones":
+      return {
+        ...(attrs.headphoneType ? { headphoneType: attrs.headphoneType } : {}),
+      };
+    case "clothes":
+      return {
+        ...(attrs.sizes && attrs.sizes.length > 0 ? { sizes: attrs.sizes } : {}),
+        ...(attrs.genderFit ? { genderFit: attrs.genderFit } : {}),
+      };
+    case "shoes":
+      return {
+        ...(attrs.shoeSize ? { shoeSize: attrs.shoeSize } : {}),
+        ...(attrs.style ? { style: attrs.style } : {}),
+      };
+    default:
+      return {};
+  }
+}
+
 function readTimestamp(value: unknown): string {
   if (typeof value !== "string") return new Date().toISOString();
   const date = new Date(value);
@@ -169,6 +205,7 @@ function parseProductInput(
     rating: readNumber(item.rating ?? 4.8, { label: "Rating", min: 0, max: 5 }),
     reviews: readNumber(item.reviews ?? 0, { label: "Reviews", min: 0, integer: true }),
     features: readFeatures(item.features),
+    attributes: readAttributes(item.attributes, categorySlug),
     createdAt: readTimestamp(item.createdAt),
     updatedAt: readTimestamp(item.updatedAt),
   };
@@ -197,13 +234,25 @@ function readRowFeatures(value: unknown): string[] {
   return [];
 }
 
+function readRowAttributes(value: unknown): AdminProduct["attributes"] {
+  if (typeof value === "string") {
+    try {
+      return normalizeAttributes(JSON.parse(value));
+    } catch {
+      return {};
+    }
+  }
+  return normalizeAttributes(value);
+}
+
 function mapRowToProduct(row: ProductRow): AdminProduct {
+  const category = String(row.category);
   return {
     id: String(row.id),
     sku: String(row.sku),
     name: String(row.name),
     brand: row.brand || "AL HERMAIN",
-    category: String(row.category),
+    category,
     price: Number(row.price),
     compareAtPrice: row.compare_at_price === null ? null : Number(row.compare_at_price),
     stock: Number(row.stock),
@@ -213,6 +262,7 @@ function mapRowToProduct(row: ProductRow): AdminProduct {
     rating: Number(row.rating),
     reviews: Number(row.reviews),
     features: readRowFeatures(row.features),
+    attributes: readAttributes(readRowAttributes(row.attributes), normalizeCategorySlug(category)),
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };
@@ -245,6 +295,7 @@ function productValues(product: AdminProduct) {
     product.rating,
     product.reviews,
     JSON.stringify(product.features),
+    JSON.stringify(product.attributes ?? {}),
     new Date(product.createdAt),
     new Date(product.updatedAt),
   ] as const;
@@ -269,12 +320,12 @@ export async function createProduct(input: unknown): Promise<AdminProduct> {
       INSERT INTO products (
         id, sku, name, brand, category, price, compare_at_price,
         stock, image, description, featured, rating, reviews,
-        features, created_at, updated_at
+        features, attributes, created_at, updated_at
       ) VALUES (
         ${values[0]}, ${values[1]}, ${values[2]}, ${values[3]}, ${values[4]},
         ${values[5]}, ${values[6]}, ${values[7]}, ${values[8]}, ${values[9]},
         ${values[10]}, ${values[11]}, ${values[12]}, ${values[13]}::jsonb,
-        ${values[14]}, ${values[15]}
+        ${values[14]}::jsonb, ${values[15]}, ${values[16]}
       )
       RETURNING *
     `) as ProductRow[];
@@ -323,6 +374,7 @@ export async function updateProduct(id: string, patch: unknown): Promise<AdminPr
         rating = ${values[11]},
         reviews = ${values[12]},
         features = ${values[13]}::jsonb,
+        attributes = ${values[14]}::jsonb,
         updated_at = NOW()
       WHERE id = ${values[0]}
       RETURNING *
@@ -366,12 +418,12 @@ export async function importProducts(
             INSERT INTO products (
               id, sku, name, brand, category, price, compare_at_price,
               stock, image, description, featured, rating, reviews,
-              features, created_at, updated_at
+              features, attributes, created_at, updated_at
             ) VALUES (
               ${values[0]}, ${values[1]}, ${values[2]}, ${values[3]}, ${values[4]},
               ${values[5]}, ${values[6]}, ${values[7]}, ${values[8]}, ${values[9]},
               ${values[10]}, ${values[11]}, ${values[12]}, ${values[13]}::jsonb,
-              ${values[14]}, ${values[15]}
+              ${values[14]}::jsonb, ${values[15]}, ${values[16]}
             )
             ON CONFLICT (id) DO UPDATE SET
               sku = EXCLUDED.sku,
@@ -387,6 +439,7 @@ export async function importProducts(
               rating = EXCLUDED.rating,
               reviews = EXCLUDED.reviews,
               features = EXCLUDED.features,
+              attributes = EXCLUDED.attributes,
               updated_at = NOW()
           `);
         } else {
@@ -394,12 +447,12 @@ export async function importProducts(
             INSERT INTO products (
               id, sku, name, brand, category, price, compare_at_price,
               stock, image, description, featured, rating, reviews,
-              features, created_at, updated_at
+              features, attributes, created_at, updated_at
             ) VALUES (
               ${values[0]}, ${values[1]}, ${values[2]}, ${values[3]}, ${values[4]},
               ${values[5]}, ${values[6]}, ${values[7]}, ${values[8]}, ${values[9]},
               ${values[10]}, ${values[11]}, ${values[12]}, ${values[13]}::jsonb,
-              ${values[14]}, ${values[15]}
+              ${values[14]}::jsonb, ${values[15]}, ${values[16]}
             )
             ON CONFLICT (id) DO NOTHING
           `);

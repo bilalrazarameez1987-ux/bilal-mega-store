@@ -99,7 +99,11 @@ export function ProductTable({
                   </div>
                 </td>
                 <td data-label="SKU / ID"><span className="admin-sku">{product.sku || "—"}</span></td>
-                <td data-label="Category">{product.category}</td>
+                <td data-label="Category">
+                  <span className={`admin-category-badge admin-category-${product.category.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
+                    {product.category || "Uncategorized"}
+                  </span>
+                </td>
                 <td data-label="Price">
                   <strong className="admin-price">{formatPrice(product.price)}</strong>
                   {product.compareAtPrice && product.compareAtPrice > product.price && (
