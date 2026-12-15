@@ -69,11 +69,6 @@ export function normalizeCategorySlug(value: string): CategorySlug | null {
 
   // Legacy watch-store category names from older catalog versions.
   if (
-    normalized === "couple watches" ||
-    normalized === "men's watches" ||
-    normalized === "women's watches" ||
-    normalized === "mens watches" ||
-    normalized === "womens watches" ||
     normalized === "gift sets" ||
     normalized === "gift set" ||
     normalized === "accessories" ||
@@ -81,6 +76,13 @@ export function normalizeCategorySlug(value: string): CategorySlug | null {
   ) {
     return "watches";
   }
+
+  // Safe keyword fallback for legacy/custom names (no cross-category overlap).
+  if (normalized.includes("watch")) return "watches";
+  if (normalized.includes("headphone") || normalized.includes("earbud") || normalized.includes("earphone")) return "headphones";
+  if (normalized.includes("shoe") || normalized.includes("sneaker") || normalized.includes("footwear") || normalized.includes("sandal")) return "shoes";
+  if (normalized.includes("ring")) return "rings";
+  if (normalized.includes("cloth") || normalized.includes("shirt") || normalized.includes("apparel") || normalized.includes("dress")) return "clothes";
 
   return null;
 }
