@@ -246,9 +246,9 @@ img {
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 2px solid var(--gold);
-  background: var(--surface);
-  color: var(--ink);
+  border-bottom: 2px solid #a61b1b;
+  background: #d32f2f;
+  color: #fff;
   box-shadow: var(--shadow-sm);
 }
 
@@ -264,7 +264,7 @@ img {
   align-items: center;
   gap: 11px;
   flex: none;
-  color: var(--ink);
+  color: #fff;
 }
 
 .brand-mark {
@@ -291,7 +291,7 @@ img {
 }
 
 .brand-text small {
-  color: var(--gold-dark);
+  color: rgba(255, 255, 255, 0.82);
   font-size: 11px;
   letter-spacing: 0.06em;
 }
@@ -305,7 +305,7 @@ img {
 
 .nav-links a {
   position: relative;
-  color: var(--ink-soft);
+  color: rgba(255, 255, 255, 0.9);
   font-size: 14px;
   font-weight: 700;
 }
@@ -323,7 +323,7 @@ img {
 }
 
 .nav-links a:hover {
-  color: var(--gold-dark);
+  color: #fff;
 }
 
 .nav-links a:hover::after {
@@ -2018,6 +2018,11 @@ img {
   .nav-links a {
     padding: 12px 0;
     border-bottom: 1px solid var(--line);
+    color: var(--ink-soft);
+  }
+
+  .nav-links a:hover {
+    color: var(--gold-dark);
   }
 
   .nav-links a::after {
