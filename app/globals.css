@@ -2339,7 +2339,7 @@ img {
   height: 84px;
   margin-bottom: 6px;
   border: 1px solid rgba(217, 174, 74, 0.28);
-  border-radius: 28px;
+  border-radius: 50%;
   background:
     radial-gradient(circle at 30% 30%, rgba(217, 174, 74, 0.28), transparent 60%),
     var(--gold-soft);
