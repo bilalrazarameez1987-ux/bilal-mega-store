@@ -598,7 +598,7 @@ img {
 
 .hero-banner-track {
   display: grid;
-  min-height: clamp(320px, 44vh, 440px);
+  min-height: 330px;
   background: #16110b;
 }
 
@@ -668,11 +668,11 @@ img {
 .hero-banner-content {
   position: relative;
   z-index: 2;
-  padding-block: 44px 72px;
+  padding-block: 34px 56px;
 }
 
 .hero-banner-copy {
-  max-width: 520px;
+  max-width: 480px;
 }
 
 .hero-banner-slide.is-active .hero-banner-copy {
@@ -693,16 +693,16 @@ img {
 .hero-banner-tag {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  margin-bottom: 16px;
-  padding: 7px 14px;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 6px 12px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   color: #ffe6ad;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
@@ -716,26 +716,28 @@ img {
 
 .hero-banner-title {
   max-width: 14ch;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   color: var(--white);
-  font-size: clamp(28px, 4.2vw, 46px);
+  font-size: clamp(26px, 3.6vw, 40px);
   letter-spacing: -0.02em;
   text-wrap: balance;
   text-shadow: 0 3px 24px rgba(0, 0, 0, 0.4);
 }
 
 .hero-banner-description {
-  max-width: 44ch;
-  margin-bottom: 20px;
+  max-width: 42ch;
+  margin-bottom: 18px;
   color: rgba(255, 255, 255, 0.85);
-  font-size: clamp(13px, 1.1vw, 15px);
-  line-height: 1.6;
+  font-size: clamp(13px, 1vw, 14px);
+  line-height: 1.55;
 }
 
 .hero-banner-cta {
+  padding: 11px 20px;
   border-color: transparent;
   background: var(--gold);
   color: #241a08;
+  font-size: 13px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
 }
 
@@ -746,7 +748,7 @@ img {
 
 .hero-banner-dots {
   position: absolute;
-  bottom: 18px;
+  bottom: 14px;
   left: 50%;
   z-index: 3;
   display: flex;
@@ -778,15 +780,15 @@ img {
 
 @media (max-width: 900px) {
   .hero-banner-track {
-    min-height: 360px;
+    min-height: 300px;
   }
 
   .hero-banner-content {
-    padding-block: 40px 72px;
+    padding-block: 30px 52px;
   }
 
   .hero-banner-copy {
-    max-width: 460px;
+    max-width: 420px;
   }
 
   .hero-banner-overlay {
@@ -803,19 +805,20 @@ img {
 
 @media (max-width: 700px) {
   .hero-banner-track {
-    min-height: 380px;
+    min-height: 320px;
   }
 
   .hero-banner-content {
-    padding-block: 36px 72px;
+    padding-block: 28px 52px;
   }
 
   .hero-banner-title {
-    font-size: clamp(28px, 8vw, 36px);
+    font-size: clamp(24px, 7.5vw, 32px);
   }
 
   .hero-banner-description {
     font-size: 13px;
+    margin-bottom: 16px;
   }
 
   .hero-banner-overlay {
