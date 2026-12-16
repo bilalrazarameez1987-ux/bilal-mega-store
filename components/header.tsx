@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useStore } from "@/components/store-provider";
 import { CartIcon, MenuIcon, CloseIcon } from "@/components/icons";
+import { PakistanClock } from "@/components/pakistan-clock";
 
 const links = [
   { href: "/", label: "Home" },
@@ -26,6 +27,8 @@ export function Header() {
             <small>Watches, rings &amp; more</small>
           </span>
         </Link>
+
+        <PakistanClock className="header-clock" />
 
         <nav className={`nav-links${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
           {links.map((link) => (
