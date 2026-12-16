@@ -1,28 +1,28 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --ink: #f4f0e6;
-  --ink-soft: #c6bcaa;
-  --muted: #968c7c;
+  --ink: #1f1a14;
+  --ink-soft: #4f463c;
+  --muted: #6f665c;
   --gold: #d9ae4a;
-  --gold-dark: #c8961e;
-  --gold-deep: #ecc87f;
-  --gold-soft: #241c10;
+  --gold-dark: #b8891a;
+  --gold-deep: #8a6512;
+  --gold-soft: #fbf3df;
   --gold-ink: #16110a;
-  --cream: #141416;
-  --cream-deep: #1b1b1f;
+  --cream: #faf8f4;
+  --cream-deep: #f3efe8;
   --white: #ffffff;
-  --page: #09090a;
-  --surface: #101012;
-  --surface-2: #151517;
-  --surface-3: #1c1c20;
-  --line: #2b2b31;
+  --page: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #faf8f4;
+  --surface-3: #f5f1ea;
+  --line: #e7e1d8;
   --green: #25d366;
-  --green-dark: #36d07d;
+  --green-dark: #1fb85a;
   --green-deep: #128c4a;
   --green-ink: #05170e;
-  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 18px 45px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 18px 45px rgba(0, 0, 0, 0.12);
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
@@ -342,10 +342,10 @@ img {
   gap: 9px;
   width: 230px;
   padding: 0 14px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 999px;
-  background: var(--cream);
-  color: var(--muted);
+  background: rgba(255, 255, 255, 0.95);
+  color: #555;
 }
 
 .search-box:focus-within {
