@@ -1,6 +1,6 @@
 import { ensureDatabase, seedProducts } from "./db";
 import { HttpError } from "./http-error";
-import { CATEGORY_NAME_BY_SLUG, normalizeCategorySlug } from "./catalog";
+import { CATEGORY_NAME_BY_SLUG, normalizeCategorySlug, type CategorySlug } from "./catalog";
 import {
   DEFAULT_PRODUCTS,
   createId,
@@ -308,6 +308,29 @@ export async function listProducts(): Promise<AdminProduct[]> {
     ORDER BY featured DESC, created_at DESC, id ASC
   `) as ProductRow[];
   return rows.map(mapRowToProduct);
+}
+
+export async function listProductsByCategory(slug: CategorySlug): Promise<AdminProduct[]> {
+  const categoryName = CATEGORY_NAME_BY_SLUG[slug];
+  const sql = await ensureDatabase();
+
+  const rows =
+    slug === "watches"
+      ? ((await sql`
+          SELECT * FROM products
+          WHERE LOWER(category) IN ('watches', 'watch', 'gift sets', 'gift set', 'accessories', 'accessory')
+          ORDER BY featured DESC, created_at DESC, id ASC
+        `) as ProductRow[])
+      : ((await sql`
+          SELECT * FROM products
+          WHERE LOWER(category) = LOWER(${categoryName})
+          ORDER BY featured DESC, created_at DESC, id ASC
+        `) as ProductRow[]);
+
+  // Safety net: keep only products that normalize to the requested category.
+  return rows
+    .map(mapRowToProduct)
+    .filter((product) => normalizeCategorySlug(product.category) === slug);
 }
 
 export async function createProduct(input: unknown): Promise<AdminProduct> {

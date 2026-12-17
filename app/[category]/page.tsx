@@ -9,11 +9,10 @@ import {
   STORE_CATEGORIES,
   getCategoryBySlug,
   getProductsByCategory,
-  normalizeCategorySlug,
   type CatalogProduct,
   type CategorySlug,
 } from "@/lib/catalog";
-import { listProducts } from "@/lib/product-store";
+import { listProductsByCategory } from "@/lib/product-store";
 
 export const dynamic = "force-dynamic";
 
@@ -33,32 +32,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function matchesCategorySlug(categoryValue: string, slug: CategorySlug): boolean {
-  return normalizeCategorySlug(categoryValue) === slug;
-}
-
 async function getDbProductsForCategory(slug: CategorySlug): Promise<CatalogProduct[]> {
   try {
-    const products = await listProducts();
-    return products
-      .filter((product) => matchesCategorySlug(product.category, slug))
-      .map((product) => ({
-        id: product.id,
-        name: product.name,
-        brand: product.brand || "AL HERMAIN",
-        category: slug,
-        price: product.price,
-        oldPrice: product.compareAtPrice ?? undefined,
-        image: product.image || "",
-        rating: product.rating,
-        reviews: product.reviews,
-        badge: product.featured ? "Featured" : undefined,
-        description: product.description,
-        features: product.features,
-        inStock: product.stock > 0,
-        // Category-specific attributes (used by storefront filters/specs).
-        ...(product.attributes ?? {}),
-      }));
+    const products = await listProductsByCategory(slug);
+    return products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      brand: product.brand || "AL HERMAIN",
+      category: slug,
+      price: product.price,
+      oldPrice: product.compareAtPrice ?? undefined,
+      image: product.image || "",
+      rating: product.rating,
+      reviews: product.reviews,
+      badge: product.featured ? "Featured" : undefined,
+      description: product.description,
+      features: product.features,
+      inStock: product.stock > 0,
+      // Category-specific attributes (used by storefront filters/specs).
+      ...(product.attributes ?? {}),
+    }));
   } catch {
     return [];
   }
@@ -69,10 +62,8 @@ export default async function CategoryPage({ params }: Props) {
   const category = getCategoryBySlug(slug);
   if (!category) notFound();
 
-  const [catalogProducts, dbProducts] = await Promise.all([
-    Promise.resolve(getProductsByCategory(category.slug)),
-    getDbProductsForCategory(category.slug),
-  ]);
+  const catalogProducts = getProductsByCategory(category.slug);
+  const dbProducts = await getDbProductsForCategory(category.slug);
 
   const seen = new Set<string>();
   const products = [...catalogProducts, ...dbProducts].filter((product) => {
