@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowIcon } from "@/components/icons";
 import type { BannerSlot } from "@/lib/banner-slots";
 
@@ -115,11 +115,34 @@ function SlideMedia({
   );
 }
 
-export function HeroBanner(_props?: { slots?: BannerSlot[] }) {
+function toSlide(slot: BannerSlot): BannerSlide {
+  return {
+    id: slot.id,
+    tag: slot.tag,
+    title: slot.title,
+    description: slot.description,
+    ctaLabel: slot.ctaLabel,
+    href: slot.href,
+    image: slot.image,
+    icon: slot.icon,
+    gradient: [slot.gradientA, slot.gradientB],
+  };
+}
+
+export function HeroBanner({ slots }: { slots?: BannerSlot[] }) {
+  const slides = useMemo(() => {
+    if (slots && slots.length > 0) return slots.map(toSlide);
+    return SLIDES;
+  }, [slots]);
+
   const [active, setActive] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const reducedMotionRef = useRef(false);
-  const slideCount = SLIDES.length;
+  const slideCount = slides.length;
+
+  useEffect(() => {
+    if (active >= slideCount) setActive(0);
+  }, [active, slideCount]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -156,7 +179,7 @@ export function HeroBanner(_props?: { slots?: BannerSlot[] }) {
       </h1>
 
       <div className="hero-banner-track">
-        {SLIDES.map((slide, index) => {
+        {slides.map((slide, index) => {
           const isActive = index === active;
 
           return (
@@ -189,7 +212,7 @@ export function HeroBanner(_props?: { slots?: BannerSlot[] }) {
       </div>
 
       <div className="hero-banner-dots" role="group" aria-label="Choose a banner">
-        {SLIDES.map((slide, index) => (
+        {slides.map((slide, index) => (
           <button
             key={slide.id}
             type="button"
