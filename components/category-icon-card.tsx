@@ -31,7 +31,7 @@ const CATEGORY_IMAGES: Record<StoreCategory["slug"], { src: string; alt: string;
     fallback: "👟",
   },
   "attar-perfume": {
-    src: "/images/banners/attar-perfume.jpg",
+    src: "/images/banners/attar-perfume-dp.webp",
     alt: "Attar and perfume category",
     fallback: "🧴",
   },

@@ -88,7 +88,7 @@ const SLIDES: BannerSlide[] = [
       "Discover rich attars and perfumes crafted to elevate your presence, every day and on special occasions.",
     ctaLabel: "Shop attar & perfume",
     href: "/attar-perfume",
-    image: "/images/banners/attar-perfume.jpg",
+    image: "/images/banners/attar-perfume-banner.webp",
     icon: "🧴",
     gradient: ["#5a3a22", "#1a120b"],
   },

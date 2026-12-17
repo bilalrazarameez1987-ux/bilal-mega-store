@@ -107,7 +107,7 @@ export const DEFAULT_BANNER_SLOTS: BannerSlot[] = [
       "Discover rich attars and perfumes crafted to elevate your presence, every day and on special occasions.",
     ctaLabel: "Shop attar & perfume",
     href: "/attar-perfume",
-    image: "/images/banners/attar-perfume.jpg",
+    image: "/images/banners/attar-perfume-banner.webp",
     icon: "🧴",
     gradientA: "#5a3a22",
     gradientB: "#1a120b",

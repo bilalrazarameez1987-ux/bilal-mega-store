@@ -111,7 +111,17 @@ export async function listBannerSlots(): Promise<BannerSlot[]> {
   // Safely add any new default slots that don't exist yet (keeps existing slots unchanged).
   const existingIds = new Set(rows.map((row) => String(row.id)));
   const missingDefaults = DEFAULT_BANNER_SLOTS.filter((slot) => !existingIds.has(slot.id));
-  if (missingDefaults.length > 0) {
+
+  // One-time safe refresh for the Attar & Perfume default image if it still uses our old placeholder path.
+  const attarDefault = DEFAULT_BANNER_SLOTS.find((slot) => slot.id === "slot-6");
+  const attarRow = rows.find((row) => String(row.id) === "slot-6");
+  const shouldRefreshAttarImage =
+    Boolean(attarDefault) &&
+    Boolean(attarRow) &&
+    (attarRow?.image === "/images/banners/attar-perfume.jpg" ||
+      attarRow?.image === "/images/banners/attar-perfume.webp");
+
+  if (missingDefaults.length > 0 || shouldRefreshAttarImage) {
     for (const slot of missingDefaults) {
       await sql`
         INSERT INTO banner_slots (
@@ -125,6 +135,15 @@ export async function listBannerSlots(): Promise<BannerSlot[]> {
         ON CONFLICT (id) DO NOTHING
       `;
     }
+
+    if (shouldRefreshAttarImage && attarDefault) {
+      await sql`
+        UPDATE banner_slots
+        SET image = ${attarDefault.image}, updated_at = NOW()
+        WHERE id = ${attarDefault.id}
+      `;
+    }
+
     const refreshed = (await sql`
       SELECT id, slot, enabled, tag, title, description, cta_label, href,
              image, icon, gradient_a, gradient_b, updated_at
