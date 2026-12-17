@@ -80,6 +80,18 @@ const SLIDES: BannerSlide[] = [
     icon: "🎧",
     gradient: ["#23423f", "#0e1716"],
   },
+  {
+    id: "hero-attar-perfume",
+    tag: "Attar & Perfume",
+    title: "Fragrance that leaves a lasting impression.",
+    description:
+      "Discover rich attars and perfumes crafted to elevate your presence, every day and on special occasions.",
+    ctaLabel: "Shop attar & perfume",
+    href: "/attar-perfume",
+    image: "/images/banners/attar-perfume.jpg",
+    icon: "🧴",
+    gradient: ["#5a3a22", "#1a120b"],
+  },
 ];
 
 function SlideMedia({

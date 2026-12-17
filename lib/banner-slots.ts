@@ -97,6 +97,22 @@ export const DEFAULT_BANNER_SLOTS: BannerSlot[] = [
     gradientB: "#0e1716",
     updatedAt: "2026-01-01T00:00:00.000Z",
   },
+  {
+    id: "slot-6",
+    slot: 6,
+    enabled: true,
+    tag: "Attar & Perfume",
+    title: "Fragrance that leaves a lasting impression.",
+    description:
+      "Discover rich attars and perfumes crafted to elevate your presence, every day and on special occasions.",
+    ctaLabel: "Shop attar & perfume",
+    href: "/attar-perfume",
+    image: "/images/banners/attar-perfume.jpg",
+    icon: "🧴",
+    gradientA: "#5a3a22",
+    gradientB: "#1a120b",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  },
 ];
 
 export const BANNER_LINK_OPTIONS = [

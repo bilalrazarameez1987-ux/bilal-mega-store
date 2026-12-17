@@ -107,6 +107,33 @@ export async function listBannerSlots(): Promise<BannerSlot[]> {
   if (rows.length === 0) {
     return getDefaultBannerSlots();
   }
+
+  // Safely add any new default slots that don't exist yet (keeps existing slots unchanged).
+  const existingIds = new Set(rows.map((row) => String(row.id)));
+  const missingDefaults = DEFAULT_BANNER_SLOTS.filter((slot) => !existingIds.has(slot.id));
+  if (missingDefaults.length > 0) {
+    for (const slot of missingDefaults) {
+      await sql`
+        INSERT INTO banner_slots (
+          id, slot, enabled, tag, title, description, cta_label, href,
+          image, icon, gradient_a, gradient_b, updated_at
+        ) VALUES (
+          ${slot.id}, ${slot.slot}, ${slot.enabled}, ${slot.tag}, ${slot.title},
+          ${slot.description}, ${slot.ctaLabel}, ${slot.href}, ${slot.image},
+          ${slot.icon}, ${slot.gradientA}, ${slot.gradientB}, ${slot.updatedAt}
+        )
+        ON CONFLICT (id) DO NOTHING
+      `;
+    }
+    const refreshed = (await sql`
+      SELECT id, slot, enabled, tag, title, description, cta_label, href,
+             image, icon, gradient_a, gradient_b, updated_at
+      FROM banner_slots
+      ORDER BY slot ASC, id ASC
+    `) as BannerRow[];
+    return refreshed.map(mapRow);
+  }
+
   return rows.map(mapRow);
 }
 
