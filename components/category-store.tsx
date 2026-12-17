@@ -78,6 +78,8 @@ function filtersForCategory(category: StoreCategory, products: CatalogProduct[])
         { key: "shoeSize", label: "Shoe size", options: uniqueValues(products, "shoeSize").sort((a, b) => Number(a) - Number(b)) },
         { key: "style", label: "Style", options: ["Sneakers", "Formal", "Running"] },
       ];
+    case "attar-perfume":
+      return [];
   }
 }
 

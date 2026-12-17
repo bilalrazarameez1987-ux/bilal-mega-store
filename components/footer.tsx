@@ -10,6 +10,7 @@ const columns = [
       { label: "Headphones", href: "/headphones" },
       { label: "Clothes", href: "/clothes" },
       { label: "Shoes", href: "/shoes" },
+      { label: "Attar & Perfume", href: "/attar-perfume" },
     ],
   },
   {

@@ -21,6 +21,8 @@ function specLine(product: CatalogProduct): string {
     }
     case "shoes":
       return [product.style, product.shoeSize ? `Size ${product.shoeSize}` : null].filter(Boolean).join(" · ");
+    case "attar-perfume":
+      return "";
   }
 }
 

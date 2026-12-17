@@ -180,7 +180,7 @@ function parseProductInput(
   if (!categorySlug && options?.requireKnownCategory !== false) {
     throw new HttpError(
       400,
-      "Category must be one of: Watches, Clothes, Rings, Shoes, Headphones.",
+      "Category must be one of: Watches, Clothes, Rings, Shoes, Headphones, Attar & Perfume.",
     );
   }
   const category = categorySlug ? CATEGORY_NAME_BY_SLUG[categorySlug] : rawCategory;

@@ -32,6 +32,7 @@ export const CATEGORY_OPTIONS = [
   "Headphones",
   "Clothes",
   "Shoes",
+  "Attar & Perfume",
 ] as const;
 
 export const DEFAULT_PRODUCTS: AdminProduct[] = [];

@@ -34,6 +34,13 @@
     description: "Built for the street, the office, and beyond.",
     accent: "#f0b07a",
   },
+  {
+    slug: "attar-perfume",
+    name: "Attar & Perfume",
+    tagline: "Fragrance that leaves a mark",
+    description: "Long-lasting attars and perfumes for every mood.",
+    accent: "#c9a07a",
+  },
 ] as const;
 
 export type CategorySlug = (typeof STORE_CATEGORIES)[number]["slug"];
@@ -54,6 +61,7 @@ export const CATEGORY_NAME_BY_SLUG: Record<CategorySlug, string> = {
   rings: "Rings",
   shoes: "Shoes",
   headphones: "Headphones",
+  "attar-perfume": "Attar & Perfume",
 };
 
 /** Maps a stored category name/slug to one of the 5 canonical category slugs. */
@@ -83,6 +91,14 @@ export function normalizeCategorySlug(value: string): CategorySlug | null {
   if (normalized.includes("shoe") || normalized.includes("sneaker") || normalized.includes("footwear") || normalized.includes("sandal")) return "shoes";
   if (normalized.includes("ring")) return "rings";
   if (normalized.includes("cloth") || normalized.includes("shirt") || normalized.includes("apparel") || normalized.includes("dress")) return "clothes";
+  if (
+    normalized.includes("attar") ||
+    normalized.includes("perfume") ||
+    normalized.includes("fragrance") ||
+    normalized.includes("scent")
+  ) {
+    return "attar-perfume";
+  }
 
   return null;
 }

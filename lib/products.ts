@@ -4,6 +4,7 @@ export const CATEGORY_OPTIONS = [
   "Rings",
   "Shoes",
   "Headphones",
+  "Attar & Perfume",
 ] as const;
 
 export const SORT_OPTIONS = [

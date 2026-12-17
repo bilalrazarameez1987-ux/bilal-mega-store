@@ -106,6 +106,7 @@ export const BANNER_LINK_OPTIONS = [
   { value: "/headphones", label: "Headphones" },
   { value: "/clothes", label: "Clothes" },
   { value: "/shoes", label: "Shoes" },
+  { value: "/attar-perfume", label: "Attar & Perfume" },
   { value: "#categories", label: "Categories section" },
   { value: "#contact", label: "Contact section" },
 ] as const;

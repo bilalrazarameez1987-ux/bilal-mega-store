@@ -53,6 +53,7 @@ const CATEGORY_META: Record<CategorySlug, { label: string; hint: string; icon: s
   headphones: { label: "Headphones", hint: "Audio type", icon: "🎧" },
   clothes: { label: "Clothes", hint: "Sizes & fit", icon: "👕" },
   shoes: { label: "Shoes", hint: "Size & style", icon: "👟" },
+  "attar-perfume": { label: "Attar & Perfume", hint: "Fragrance details", icon: "🧴" },
 };
 
 function readAsDataUrl(file: File): Promise<string> {
@@ -443,7 +444,7 @@ export function ProductFormDrawer({
             {errors.category && <small className="admin-error">{errors.category}</small>}
           </div>
 
-          {selectedSlug && (
+          {selectedSlug && selectedSlug !== "attar-perfume" && (
             <div className="admin-form-section admin-form-section-accent">
               <div className="admin-section-title-row">
                 <h3>{CATEGORY_META[selectedSlug].label} details</h3>
