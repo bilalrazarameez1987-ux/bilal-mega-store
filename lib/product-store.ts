@@ -1,6 +1,6 @@
 import { ensureDatabase, seedProducts } from "./db";
 import { HttpError } from "./http-error";
-import { CATEGORY_NAME_BY_SLUG, normalizeCategorySlug, type CategorySlug } from "./catalog";
+import { CATEGORY_NAME_BY_SLUG, normalizeCategoryName, normalizeCategorySlug } from "./catalog";
 import {
   DEFAULT_PRODUCTS,
   createId,
@@ -246,7 +246,8 @@ function readRowAttributes(value: unknown): AdminProduct["attributes"] {
 }
 
 function mapRowToProduct(row: ProductRow): AdminProduct {
-  const category = String(row.category);
+  const rawCategory = String(row.category);
+  const category = normalizeCategoryName(rawCategory);
   return {
     id: String(row.id),
     sku: String(row.sku),
@@ -262,7 +263,7 @@ function mapRowToProduct(row: ProductRow): AdminProduct {
     rating: Number(row.rating),
     reviews: Number(row.reviews),
     features: readRowFeatures(row.features),
-    attributes: readAttributes(readRowAttributes(row.attributes), normalizeCategorySlug(category)),
+    attributes: readAttributes(readRowAttributes(row.attributes), normalizeCategorySlug(rawCategory)),
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };
@@ -308,29 +309,6 @@ export async function listProducts(): Promise<AdminProduct[]> {
     ORDER BY featured DESC, created_at DESC, id ASC
   `) as ProductRow[];
   return rows.map(mapRowToProduct);
-}
-
-export async function listProductsByCategory(slug: CategorySlug): Promise<AdminProduct[]> {
-  const categoryName = CATEGORY_NAME_BY_SLUG[slug];
-  const sql = await ensureDatabase();
-
-  const rows =
-    slug === "watches"
-      ? ((await sql`
-          SELECT * FROM products
-          WHERE LOWER(category) IN ('watches', 'watch', 'gift sets', 'gift set', 'accessories', 'accessory')
-          ORDER BY featured DESC, created_at DESC, id ASC
-        `) as ProductRow[])
-      : ((await sql`
-          SELECT * FROM products
-          WHERE LOWER(category) = LOWER(${categoryName})
-          ORDER BY featured DESC, created_at DESC, id ASC
-        `) as ProductRow[]);
-
-  // Safety net: keep only products that normalize to the requested category.
-  return rows
-    .map(mapRowToProduct)
-    .filter((product) => normalizeCategorySlug(product.category) === slug);
 }
 
 export async function createProduct(input: unknown): Promise<AdminProduct> {

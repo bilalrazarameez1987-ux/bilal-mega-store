@@ -9,10 +9,11 @@ import {
   STORE_CATEGORIES,
   getCategoryBySlug,
   getProductsByCategory,
+  normalizeCategorySlug,
   type CatalogProduct,
   type CategorySlug,
 } from "@/lib/catalog";
-import { listProductsByCategory } from "@/lib/product-store";
+import { listProducts } from "@/lib/product-store";
 
 export const dynamic = "force-dynamic";
 
@@ -34,24 +35,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function getDbProductsForCategory(slug: CategorySlug): Promise<CatalogProduct[]> {
   try {
-    const products = await listProductsByCategory(slug);
-    return products.map((product) => ({
-      id: product.id,
-      name: product.name,
-      brand: product.brand || "AL HERMAIN",
-      category: slug,
-      price: product.price,
-      oldPrice: product.compareAtPrice ?? undefined,
-      image: product.image || "",
-      rating: product.rating,
-      reviews: product.reviews,
-      badge: product.featured ? "Featured" : undefined,
-      description: product.description,
-      features: product.features,
-      inStock: product.stock > 0,
-      // Category-specific attributes (used by storefront filters/specs).
-      ...(product.attributes ?? {}),
-    }));
+    const products = await listProducts();
+    return products
+      .filter((product) => normalizeCategorySlug(product.category) === slug)
+      .map((product) => ({
+        id: product.id,
+        name: product.name,
+        brand: product.brand || "AL HERMAIN",
+        category: slug,
+        price: product.price,
+        oldPrice: product.compareAtPrice ?? undefined,
+        image: product.image || "",
+        rating: product.rating,
+        reviews: product.reviews,
+        badge: product.featured ? "Featured" : undefined,
+        description: product.description,
+        features: product.features,
+        inStock: product.stock > 0,
+        // Category-specific attributes (used by storefront filters/specs).
+        ...(product.attributes ?? {}),
+      }));
   } catch {
     return [];
   }
