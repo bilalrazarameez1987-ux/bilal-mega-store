@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { ProductProvider } from "@/components/product-provider";
 import { StoreProvider } from "@/components/store-provider";
-import { FestiveLights } from "@/components/festive-lights";
 import { Toast } from "@/components/toast";
 import "./globals.css";
 
@@ -23,7 +22,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body>
         <ProductProvider>
           <StoreProvider>
-            <FestiveLights />
             {children}
             <Toast />
           </StoreProvider>
