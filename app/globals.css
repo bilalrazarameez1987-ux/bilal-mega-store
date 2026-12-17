@@ -650,6 +650,89 @@ img {
   font-size: 12px;
 }
 
+/* Store marquee (above hero banner) */
+.store-marquee {
+  overflow: hidden;
+  background: linear-gradient(90deg, #120f0a 0%, #1f1910 50%, #120f0a 100%);
+  border-top: 1px solid rgba(217, 174, 74, 0.45);
+  border-bottom: 1px solid rgba(217, 174, 74, 0.45);
+  padding: 10px 0;
+}
+
+.store-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: store-marquee-scroll 32s linear infinite;
+  will-change: transform;
+}
+
+.store-marquee-group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-width: 100vw;
+}
+
+.store-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 1.1rem;
+  padding: 0 1.1rem;
+}
+
+.store-marquee-text {
+  color: #f3d489;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 0 16px rgba(217, 174, 74, 0.16);
+}
+
+.store-marquee-sep {
+  color: var(--gold);
+  font-size: 0.72rem;
+  line-height: 1;
+  opacity: 0.95;
+}
+
+@keyframes store-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 640px) {
+  .store-marquee {
+    padding: 8px 0;
+  }
+
+  .store-marquee-track {
+    animation-duration: 24s;
+  }
+
+  .store-marquee-item {
+    gap: 0.75rem;
+    padding: 0 0.75rem;
+  }
+
+  .store-marquee-text {
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+  }
+
+  .store-marquee-sep {
+    font-size: 0.62rem;
+  }
+}
+
 /* Hero banner carousel */
 .hero-banner {
   position: relative;

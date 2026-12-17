@@ -1,4 +1,5 @@
 ﻿import { Header } from "@/components/header";
+import { StoreMarquee } from "@/components/store-marquee";
 import { HeroBanner } from "@/components/hero-banner";
 import { TrustBar } from "@/components/trust-bar";
 import { CategoryGrid } from "@/components/category-grid";
@@ -19,6 +20,7 @@ export default async function Home() {
     <>
       <Header />
       <main>
+        <StoreMarquee />
         <HeroBanner slots={slots} />
         <TrustBar />
         <CategoryGrid />
