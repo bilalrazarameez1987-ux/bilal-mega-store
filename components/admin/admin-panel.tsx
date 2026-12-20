@@ -18,7 +18,7 @@ import { ProductFormDrawer } from "./product-form-drawer";
 import { OrdersView } from "./orders-view";
 import { BannerSlotsView } from "./banner-slots-view";
 import { ConfirmDialog, type ConfirmState } from "./confirm-dialog";
-import { CheckIcon } from "./admin-icons";
+import { BoxIcon, CheckIcon } from "./admin-icons";
 
 export function AdminPanel() {
   const router = useRouter();
@@ -28,6 +28,7 @@ export function AdminPanel() {
     loading,
     error,
     isMutating,
+    refresh,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -235,9 +236,12 @@ export function AdminPanel() {
         />
 
         <main className="admin-content">
-          {error && view !== "orders" ? (
+          {error && view !== "orders" && !(view === "products" && products.length === 0) ? (
             <div className="admin-alert" role="alert">
-              {error}
+              <span>{error}</span>
+              <button type="button" className="admin-alert-retry" onClick={() => void refresh()}>
+                Retry
+              </button>
             </div>
           ) : null}
 
@@ -268,6 +272,15 @@ export function AdminPanel() {
               <section className="admin-panel admin-table-panel">
                 {loading && products.length === 0 ? (
                   <div className="admin-empty-small">Loading products...</div>
+                ) : error && products.length === 0 ? (
+                  <div className="admin-empty">
+                    <span className="admin-empty-icon"><BoxIcon className="admin-icon-large" /></span>
+                    <h2>Could not load products</h2>
+                    <p>{error}</p>
+                    <button type="button" className="admin-btn admin-btn-primary" onClick={() => void refresh()}>
+                      Try again
+                    </button>
+                  </div>
                 ) : (
                   <ProductTable
                     products={filteredProducts}
