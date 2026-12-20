@@ -66,24 +66,17 @@ export function Overview({ counts, attention, onEdit, onViewProducts }: Overview
               return (
                 <div className="admin-attention-row" key={product.id}>
                   <div className="admin-attention-thumb">
-                    {product.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={normalizeImageSrc(product.image)}
-                        alt=""
-                        loading="lazy"
-                        onError={(event) => {
-                          if (!FALLBACK_PRODUCT_IMAGE) {
-                            event.currentTarget.style.display = "none";
-                            return;
-                          }
-                          const fallback = new URL(FALLBACK_PRODUCT_IMAGE, window.location.origin).toString();
-                          if (event.currentTarget.src !== fallback) event.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
-                        }}
-                      />
-                    ) : (
-                      <span aria-hidden="true">?</span>
-                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={normalizeImageSrc(product.image) || FALLBACK_PRODUCT_IMAGE}
+                      alt=""
+                      loading="lazy"
+                      onError={(event) => {
+                        if (event.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
+                          event.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
+                        }
+                      }}
+                    />
                   </div>
                   <div className="admin-attention-info">
                     <strong>{product.name}</strong>

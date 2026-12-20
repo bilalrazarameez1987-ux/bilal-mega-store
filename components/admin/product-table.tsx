@@ -1,5 +1,5 @@
 import { EditIcon, TrashIcon, MinusIcon, PlusIcon, BoxIcon } from "./admin-icons";
-import { formatPrice } from "@/lib/products";
+import { FALLBACK_PRODUCT_IMAGE, formatPrice, normalizeImageSrc } from "@/lib/products";
 import { getStockStatus, type AdminProduct } from "@/lib/product-repository";
 
 type ProductTableProps = {
@@ -15,23 +15,6 @@ const statusLabels: Record<string, string> = {
   "low-stock": "Low Stock",
   "out-of-stock": "Out of Stock",
 };
-
-const FALLBACK_IMAGE = "";
-
-function normalizeAdminImageSrc(src: string): string {
-  const value = src.trim();
-  if (!value) return "";
-  if (
-    value.startsWith("/") ||
-    value.startsWith("data:") ||
-    value.startsWith("blob:") ||
-    value.startsWith("http://") ||
-    value.startsWith("https://")
-  ) {
-    return value;
-  }
-  return `/${value}`;
-}
 
 export function ProductTable({
   products,
@@ -72,25 +55,17 @@ export function ProductTable({
                 <td data-label="Product">
                   <div className="admin-product-cell">
                     <div className="admin-thumb">
-                      {normalizeAdminImageSrc(product.image) ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={normalizeAdminImageSrc(product.image)}
-                          alt=""
-                          loading="lazy"
-                          onError={(event) => {
-                            if (!FALLBACK_IMAGE) {
-                              event.currentTarget.style.display = "none";
-                              return;
-                            }
-                            if (event.currentTarget.src !== new URL(FALLBACK_IMAGE, window.location.origin).toString()) {
-                              event.currentTarget.src = FALLBACK_IMAGE;
-                            }
-                          }}
-                        />
-                      ) : (
-                        <span aria-hidden="true">?</span>
-                      )}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={normalizeImageSrc(product.image) || FALLBACK_PRODUCT_IMAGE}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => {
+                          if (event.currentTarget.src !== FALLBACK_PRODUCT_IMAGE) {
+                            event.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
+                          }
+                        }}
+                      />
                     </div>
                     <div>
                       <strong>{product.name}</strong>
