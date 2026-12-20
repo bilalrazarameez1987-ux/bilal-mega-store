@@ -10,7 +10,7 @@ let initialization: Promise<void> | null = null;
 
 const SEED_MARKER = "products_seeded";
 
-const SCHEMA_STATEMENTS = [
+const CORE_SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS products (
     id TEXT PRIMARY KEY,
     sku TEXT UNIQUE NOT NULL,
@@ -30,7 +30,19 @@ const SCHEMA_STATEMENTS = [
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
   )`,
+  // Safe migrations for older databases that predate newer product columns.
+  // These keep existing rows/images intact and only add missing columns.
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS brand TEXT`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS compare_at_price INTEGER`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS image TEXT`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT false`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS rating NUMERIC(3,2) DEFAULT 5.0`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS reviews INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS features JSONB NOT NULL DEFAULT '[]'::jsonb`,
   `ALTER TABLE products ADD COLUMN IF NOT EXISTS attributes JSONB NOT NULL DEFAULT '{}'::jsonb`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW()`,
+  `ALTER TABLE products ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()`,
   `CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,
     customer_name TEXT,
@@ -67,6 +79,9 @@ const SCHEMA_STATEMENTS = [
     ON orders (created_at DESC, id DESC)`,
   `CREATE INDEX IF NOT EXISTS banner_slots_slot_idx
     ON banner_slots (slot ASC)`,
+];
+
+const ORDER_FUNCTION_STATEMENTS = [
   `CREATE OR REPLACE FUNCTION bms_place_order(
     p_items JSONB,
     p_customer JSONB,
@@ -170,6 +185,8 @@ export async function seedProducts(
   products: AdminProduct[],
   { replace = false }: { replace?: boolean } = {},
 ): Promise<void> {
+  if (products.length === 0 && !replace) return;
+
   const sql = getSql();
 
   await sql.transaction((txn) => {
@@ -213,7 +230,15 @@ async function initialize(sql: SqlClient): Promise<void> {
   // Neon's HTTP driver commits DDL only when queries run through a batch
   // transaction; `unsafe()` single queries are not persisted. Keep schema
   // creation atomic so every server instance sees the same tables.
-  await sql.transaction(SCHEMA_STATEMENTS.map((statement) => sql.query(statement)));
+  await sql.transaction(CORE_SCHEMA_STATEMENTS.map((statement) => sql.query(statement)));
+
+  // Keep product/catalog setup independent from the order function so a
+  // function-specific issue cannot block admin product CRUD or storefront reads.
+  try {
+    await sql.transaction(ORDER_FUNCTION_STATEMENTS.map((statement) => sql.query(statement)));
+  } catch (error) {
+    console.error("Order function setup failed (product/catalog still available):", error);
+  }
 
   const marker = (await sql`SELECT value FROM bms_schema_state WHERE key = ${SEED_MARKER}`) as {
     value: string;
