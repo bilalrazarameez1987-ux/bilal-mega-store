@@ -1460,6 +1460,13 @@ img {
   font-size: 14px;
 }
 
+.cart-line-unit {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .cart-line-controls {
   display: flex;
   align-items: center;
@@ -1468,20 +1475,23 @@ img {
 }
 
 .quantity-control {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   border: 1px solid var(--line);
   border-radius: 8px;
+  background: #fff;
 }
 
 .quantity-control button {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border: 0;
   background: transparent;
   color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
 }
 
 .quantity-control button:hover:not(:disabled) {
@@ -1494,15 +1504,16 @@ img {
 }
 
 .quantity-icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .quantity-control span {
-  min-width: 26px;
+  min-width: 32px;
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
+  color: var(--ink);
 }
 
 .remove-button {

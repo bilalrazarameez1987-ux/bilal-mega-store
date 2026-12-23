@@ -278,7 +278,10 @@ export function CartDrawer() {
                   <div className="cart-line-details">
                     <p className="product-brand">{line.product.brand}</p>
                     <h3>{line.product.name}</h3>
-                    <strong>{formatPrice(line.product.price)}</strong>
+                    <strong>{formatPrice(line.product.price * line.quantity)}</strong>
+                    {line.quantity > 1 && (
+                      <span className="cart-line-unit">{formatPrice(line.product.price)} each</span>
+                    )}
 
                     <div className="cart-line-controls">
                       <div className="quantity-control">
