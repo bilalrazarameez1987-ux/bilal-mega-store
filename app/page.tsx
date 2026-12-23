@@ -8,6 +8,7 @@ import { Contact } from "@/components/contact";
 import { Footer } from "@/components/footer";
 import { CartDrawer } from "@/components/cart-drawer";
 import { WhatsAppFloat } from "@/components/whatsapp-float";
+import { WelcomeBanner } from "@/components/welcome-banner";
 import { listEnabledBannerSlots } from "@/lib/banner-store";
 import { getDefaultBannerSlots } from "@/lib/banner-slots";
 
@@ -18,6 +19,7 @@ export default async function Home() {
 
   return (
     <>
+      <WelcomeBanner />
       <Header />
       <main>
         <StoreMarquee />

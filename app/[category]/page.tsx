@@ -4,6 +4,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { CartDrawer } from "@/components/cart-drawer";
 import { WhatsAppFloat } from "@/components/whatsapp-float";
+import { WelcomeBanner } from "@/components/welcome-banner";
 import { CategoryStore } from "@/components/category-store";
 import {
   STORE_CATEGORIES,
@@ -77,6 +78,7 @@ export default async function CategoryPage({ params }: Props) {
 
   return (
     <>
+      <WelcomeBanner />
       <Header />
       <main>
         <CategoryStore category={category} products={products} />

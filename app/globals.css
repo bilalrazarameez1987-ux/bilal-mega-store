@@ -116,6 +116,31 @@ img {
   text-transform: uppercase;
 }
 
+/* Welcome banner */
+.welcome-banner {
+  background: #16110a;
+  color: #f5e3a8;
+  text-align: center;
+  padding: 7px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.welcome-banner-text {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.welcome-banner-text span {
+  color: var(--gold);
+  font-size: 10px;
+}
+
 /* Buttons */
 .button {
   display: inline-flex;
