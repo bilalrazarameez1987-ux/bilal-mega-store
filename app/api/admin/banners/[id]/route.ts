@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { HttpError, readErrorMessage } from "@/lib/http-error";
 import { updateBannerSlot } from "@/lib/banner-store";
@@ -19,6 +20,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         ? ((body as Record<string, unknown>).slot ?? body)
         : body;
     const slot = await updateBannerSlot(id, patch);
+    revalidateTag("banners", "max");
     return NextResponse.json({ slot });
   } catch (error) {
     if (error instanceof HttpError) {

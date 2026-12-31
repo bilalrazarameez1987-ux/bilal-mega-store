@@ -1,4 +1,5 @@
-﻿import { Header } from "@/components/header";
+﻿import { unstable_cache } from "next/cache";
+import { Header } from "@/components/header";
 import { StoreMarquee } from "@/components/store-marquee";
 import { HeroBanner } from "@/components/hero-banner";
 import { TrustBar } from "@/components/trust-bar";
@@ -12,10 +13,16 @@ import { WelcomeBanner } from "@/components/welcome-banner";
 import { listEnabledBannerSlots } from "@/lib/banner-store";
 import { getDefaultBannerSlots } from "@/lib/banner-slots";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+
+const getCachedEnabledBannerSlots = unstable_cache(
+  async () => listEnabledBannerSlots(),
+  ["enabled-banner-slots"],
+  { tags: ["banners"], revalidate: 300 },
+);
 
 export default async function Home() {
-  const slots = await listEnabledBannerSlots().catch(() => getDefaultBannerSlots());
+  const slots = await getCachedEnabledBannerSlots().catch(() => getDefaultBannerSlots());
 
   return (
     <>

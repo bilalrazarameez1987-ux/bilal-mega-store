@@ -99,14 +99,30 @@ function readNullableNumber(value: unknown, label: string): number | null {
 const MAX_IMAGE_LENGTH = 2_000_000;
 
 /**
- * Images are stored as URLs or base64 data URLs. Never truncate them: cutting a
- * data URL in half produces a corrupt image that silently fails to render.
+ * Images are stored as URLs. Legacy base64 data URLs are still rendered for
+ * existing records, but NEW base64 uploads are blocked to protect Neon egress.
+ * Never truncate image values: cutting a data URL/URL in half breaks rendering.
  */
-function readImage(value: unknown): string {
+function readImage(value: unknown, options?: { allowDataUrl?: boolean }): string {
   if (typeof value !== "string") return "";
   const text = value.trim();
+  if (!text) return "";
+
+  if (text.startsWith("data:")) {
+    if (options?.allowDataUrl) {
+      if (text.length > MAX_IMAGE_LENGTH) {
+        throw new HttpError(400, "Image is too large. Please upload a smaller photo.");
+      }
+      return text;
+    }
+    throw new HttpError(
+      400,
+      "Base64 image uploads are no longer supported. Please upload the image to object storage/CDN and paste an https:// image URL.",
+    );
+  }
+
   if (text.length > MAX_IMAGE_LENGTH) {
-    throw new HttpError(400, "Image is too large. Please upload a smaller photo.");
+    throw new HttpError(400, "Image URL is too long. Please use a shorter image URL.");
   }
   return text;
 }
@@ -166,7 +182,7 @@ function generateSku(): string {
 
 function parseProductInput(
   value: unknown,
-  options?: { requireKnownCategory?: boolean },
+  options?: { requireKnownCategory?: boolean; allowDataImage?: boolean },
 ): AdminProduct {
   const item = asRecord(value, "Product");
 
@@ -199,7 +215,7 @@ function parseProductInput(
     price,
     compareAtPrice: readNullableNumber(item.compareAtPrice, "Compare-at price"),
     stock: readNumber(item.stock ?? 0, { label: "Stock", min: 0, integer: true }),
-    image: readImage(item.image),
+    image: readImage(item.image, { allowDataUrl: options?.allowDataImage === true }),
     description: readText(item.description, { label: "Description", max: 10_000 }),
     featured: item.featured === true,
     rating: readNumber(item.rating ?? 4.8, { label: "Rating", min: 0, max: 5 }),
@@ -327,6 +343,90 @@ export async function listProducts(): Promise<AdminProduct[]> {
   return rows.map(mapRowToProduct);
 }
 
+type StorefrontProductRow = Pick<
+  ProductRow,
+  | "id"
+  | "name"
+  | "brand"
+  | "category"
+  | "price"
+  | "compare_at_price"
+  | "stock"
+  | "image"
+  | "description"
+  | "featured"
+  | "rating"
+  | "reviews"
+  | "features"
+  | "attributes"
+>;
+
+function mapRowToStorefrontProduct(row: StorefrontProductRow): AdminProduct {
+  const rawCategory = String(row.category);
+  const category = normalizeCategoryName(rawCategory);
+  return {
+    id: String(row.id),
+    sku: "",
+    name: String(row.name),
+    brand: row.brand || "AL HERMAIN",
+    category,
+    price: Number(row.price),
+    compareAtPrice: row.compare_at_price === null ? null : Number(row.compare_at_price),
+    stock: Number(row.stock),
+    image: row.image ?? "",
+    description: row.description ?? "",
+    featured: row.featured === true,
+    rating: Number(row.rating),
+    reviews: Number(row.reviews),
+    features: readRowFeatures(row.features),
+    attributes: readAttributes(readRowAttributes(row.attributes), normalizeCategorySlug(rawCategory)),
+    createdAt: "",
+    updatedAt: "",
+  };
+}
+
+export async function listStorefrontProducts(options?: {
+  category?: string;
+  ids?: string[];
+  limit?: number;
+}): Promise<AdminProduct[]> {
+  const sql = await ensureDatabase();
+  const limit = Math.min(Math.max(Math.floor(options?.limit ?? 60), 1), 200);
+  const categorySlug = options?.category ? normalizeCategorySlug(options.category) : null;
+  const categoryName = categorySlug ? CATEGORY_NAME_BY_SLUG[categorySlug] : null;
+  const ids = Array.from(
+    new Set((options?.ids ?? []).map((id) => id.trim()).filter(Boolean)),
+  ).slice(0, 200);
+
+  let rows: StorefrontProductRow[];
+  if (ids.length > 0) {
+    rows = (await sql`
+      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes
+      FROM products
+      WHERE id = ANY(${ids}::text[])
+      ORDER BY featured DESC, created_at DESC, id ASC
+      LIMIT ${limit}
+    `) as StorefrontProductRow[];
+  } else if (categoryName) {
+    rows = (await sql`
+      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes
+      FROM products
+      WHERE lower(category) = lower(${categoryName})
+      ORDER BY featured DESC, created_at DESC, id ASC
+      LIMIT ${limit}
+    `) as StorefrontProductRow[];
+  } else {
+    rows = (await sql`
+      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes
+      FROM products
+      ORDER BY featured DESC, created_at DESC, id ASC
+      LIMIT ${limit}
+    `) as StorefrontProductRow[];
+  }
+
+  return rows.map(mapRowToStorefrontProduct);
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return databaseErrorCode(error) === "23505";
 }
@@ -429,7 +529,12 @@ export async function updateProduct(id: string, patch: unknown): Promise<AdminPr
   merged.createdAt = toIso(existing.created_at);
   delete merged.updatedAt;
 
-  const product = parseProductInput(merged, { requireKnownCategory: categoryTouched });
+  // Preserve existing legacy base64 images on no-op edits, but block NEW base64 uploads.
+  const nextImage = typeof merged.image === "string" ? merged.image.trim() : "";
+  const existingImage = (existing.image ?? "").trim();
+  const allowDataImage = nextImage.length > 0 && nextImage === existingImage && nextImage.startsWith("data:");
+
+  const product = parseProductInput(merged, { requireKnownCategory: categoryTouched, allowDataImage });
   const values = productValues({ ...product, updatedAt: new Date().toISOString() });
 
   try {

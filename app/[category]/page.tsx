@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
@@ -14,9 +15,9 @@ import {
   type CatalogProduct,
   type CategorySlug,
 } from "@/lib/catalog";
-import { listProducts } from "@/lib/product-store";
+import { listStorefrontProducts } from "@/lib/product-store";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 type Props = { params: Promise<{ category: string }> };
 
@@ -34,32 +35,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function getDbProductsForCategory(slug: CategorySlug): Promise<CatalogProduct[]> {
-  try {
-    const products = await listProducts();
-    return products
-      .filter((product) => normalizeCategorySlug(product.category) === slug)
-      .map((product) => ({
-        id: product.id,
-        name: product.name,
-        brand: product.brand || "AL HERMAIN",
-        category: slug,
-        price: product.price,
-        oldPrice: product.compareAtPrice ?? undefined,
-        image: product.image || "",
-        rating: product.rating,
-        reviews: product.reviews,
-        badge: product.featured ? "Featured" : undefined,
-        description: product.description,
-        features: product.features,
-        inStock: product.stock > 0,
-        // Category-specific attributes (used by storefront filters/specs).
-        ...(product.attributes ?? {}),
-      }));
-  } catch {
-    return [];
-  }
-}
+const getCachedStorefrontProductsByCategory = (slug: CategorySlug) =>
+  unstable_cache(
+    async (): Promise<CatalogProduct[]> => {
+      try {
+        const products = await listStorefrontProducts({ category: slug, limit: 60 });
+        return products
+          .filter((product) => normalizeCategorySlug(product.category) === slug)
+          .map((product) => ({
+            id: product.id,
+            name: product.name,
+            brand: product.brand || "AL HERMAIN",
+            category: slug,
+            price: product.price,
+            oldPrice: product.compareAtPrice ?? undefined,
+            image: product.image || "",
+            rating: product.rating,
+            reviews: product.reviews,
+            badge: product.featured ? "Featured" : undefined,
+            description: product.description,
+            features: product.features,
+            inStock: product.stock > 0,
+            // Category-specific attributes (used by storefront filters/specs).
+            ...(product.attributes ?? {}),
+          }));
+      } catch {
+        return [];
+      }
+    },
+    ["storefront-category-products", slug],
+    { tags: ["products"], revalidate: 300 },
+  );
 
 export default async function CategoryPage({ params }: Props) {
   const { category: slug } = await params;
@@ -67,7 +73,7 @@ export default async function CategoryPage({ params }: Props) {
   if (!category) notFound();
 
   const catalogProducts = getProductsByCategory(category.slug);
-  const dbProducts = await getDbProductsForCategory(category.slug);
+  const dbProducts = await getCachedStorefrontProductsByCategory(category.slug)();
 
   const seen = new Set<string>();
   const products = [...catalogProducts, ...dbProducts].filter((product) => {

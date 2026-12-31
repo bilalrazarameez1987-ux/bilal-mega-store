@@ -1,12 +1,17 @@
 /** Small JSON fetch helper for client components. */
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const isAdminRequest = url.includes("/api/admin/");
+  const isMutation = method !== "GET";
+  const cache = init?.cache ?? (isAdminRequest || isMutation ? "no-store" : "default");
+
   const response = await fetch(url, {
     ...init,
     headers: {
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
       ...init?.headers,
     },
-    cache: "no-store",
+    cache,
   });
 
   const body = (await response.json().catch(() => null)) as { error?: string; code?: string } | T | null;

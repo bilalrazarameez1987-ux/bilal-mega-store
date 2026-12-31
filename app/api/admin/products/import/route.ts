@@ -1,5 +1,6 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { HttpError, readErrorMessage } from "@/lib/http-error";
+import { HttpError, readDatabaseQuotaMessage, readErrorMessage } from "@/lib/http-error";
 import { importProducts } from "@/lib/product-store";
 
 export async function POST(request: Request) {
@@ -20,10 +21,15 @@ export async function POST(request: Request) {
 
   try {
     const imported = await importProducts(products, mode);
+    revalidateTag("products", "max");
     return NextResponse.json({ products: imported, mode });
   } catch (error) {
     if (error instanceof HttpError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    const quotaMessage = readDatabaseQuotaMessage(error);
+    if (quotaMessage) {
+      return NextResponse.json({ error: quotaMessage }, { status: 503 });
     }
     console.error("Failed to import products:", readErrorMessage(error, ""));
     return NextResponse.json({ error: "Could not import products." }, { status: 500 });

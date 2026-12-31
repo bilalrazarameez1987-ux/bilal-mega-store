@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { HttpError, readErrorMessage } from "@/lib/http-error";
 import { resetBannerSlots } from "@/lib/banner-store";
@@ -5,6 +6,7 @@ import { resetBannerSlots } from "@/lib/banner-store";
 export async function POST() {
   try {
     const slots = await resetBannerSlots();
+    revalidateTag("banners", "max");
     return NextResponse.json({ slots });
   } catch (error) {
     if (error instanceof HttpError) {

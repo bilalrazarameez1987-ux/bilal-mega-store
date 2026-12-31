@@ -35,6 +35,7 @@ type ProductContextValue = {
 };
 
 const ProductContext = createContext<ProductContextValue | null>(null);
+const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
 
 function normalizeProducts(value: unknown): AdminProduct[] {
   if (!Array.isArray(value)) throw new Error("Unexpected product response.");
@@ -47,18 +48,29 @@ function normalizeOne(value: AdminProduct): AdminProduct {
   return normalizeProduct(value) ?? value;
 }
 
-export function ProductProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<AdminProduct[]>([]);
-  const [loading, setLoading] = useState(true);
+export function ProductProvider({
+  children,
+  initialProducts,
+}: {
+  children: ReactNode;
+  initialProducts?: AdminProduct[];
+}) {
+  const [products, setProducts] = useState<AdminProduct[]>(() =>
+    Array.isArray(initialProducts) ? normalizeProducts(initialProducts) : [],
+  );
+  const [loading, setLoading] = useState(initialProducts === undefined);
   const [error, setError] = useState<string | null>(null);
   const [isMutating, setIsMutating] = useState(false);
   const pendingMutations = useRef(0);
+  const lastFetchAt = useRef(initialProducts !== undefined ? Date.now() : 0);
 
   const refresh = useCallback(async () => {
+    if (pendingMutations.current > 0) return;
     try {
       const data = await requestJson<unknown[]>("/api/products");
       setProducts(normalizeProducts(data));
       setError(null);
+      lastFetchAt.current = Date.now();
     } catch (caught) {
       setError(readErrorMessage(caught, "Could not load products."));
     } finally {
@@ -66,26 +78,32 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    void refresh();
+  const refreshIfStale = useCallback(async () => {
+    if (pendingMutations.current > 0) return;
+    if (Date.now() - lastFetchAt.current < REFRESH_COOLDOWN_MS) return;
+    await refresh();
   }, [refresh]);
 
   useEffect(() => {
+    // Pages that pass server-fetched initialProducts avoid a duplicate client catalog fetch.
+    if (initialProducts !== undefined) return;
+    void refresh();
+  }, [initialProducts, refresh]);
+
+  useEffect(() => {
     const syncWhenVisible = () => {
-      if (document.visibilityState !== "visible" || pendingMutations.current > 0) return;
-      void refresh();
+      if (document.visibilityState !== "visible") return;
+      void refreshIfStale();
     };
 
-    const interval = window.setInterval(syncWhenVisible, 30_000);
     document.addEventListener("visibilitychange", syncWhenVisible);
     window.addEventListener("focus", syncWhenVisible);
 
     return () => {
-      window.clearInterval(interval);
       document.removeEventListener("visibilitychange", syncWhenVisible);
       window.removeEventListener("focus", syncWhenVisible);
     };
-  }, [refresh]);
+  }, [refreshIfStale]);
 
   const runMutation = useCallback(async <T,>(work: () => Promise<T>): Promise<T> => {
     pendingMutations.current += 1;

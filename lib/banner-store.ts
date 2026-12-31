@@ -65,8 +65,20 @@ function parseSlotInput(value: unknown, existing: BannerSlot): BannerSlot {
   const item = value as Record<string, unknown>;
 
   const imageRaw = typeof item.image === "string" ? item.image.trim() : existing.image;
+  const existingImage = (existing.image ?? "").trim();
+  if (imageRaw.startsWith("data:") && imageRaw !== existingImage) {
+    throw new HttpError(
+      400,
+      "Base64 image uploads are no longer supported. Please upload the image to object storage/CDN and paste an https:// image URL.",
+    );
+  }
   if (imageRaw.length > MAX_IMAGE_LENGTH) {
-    throw new HttpError(400, "Image is too large. Please upload a smaller image.");
+    throw new HttpError(
+      400,
+      imageRaw.startsWith("data:")
+        ? "Image is too large. Please upload a smaller image."
+        : "Image URL is too long. Please use a shorter image URL.",
+    );
   }
 
   const href = readText(item.href ?? existing.href, "Link", 300, existing.href);

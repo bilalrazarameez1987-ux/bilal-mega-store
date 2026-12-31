@@ -162,9 +162,17 @@ const ORDER_FUNCTION_STATEMENTS = [
 ];
 
 function readConnectionString(): string {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString =
+    process.env.DATABASE_URL?.trim() ||
+    process.env.POSTGRES_URL?.trim() ||
+    process.env.POSTGRES_PRISMA_URL?.trim() ||
+    process.env.DATABASE_URL_UNPOOLED?.trim();
+
   if (!connectionString) {
-    throw new HttpError(500, "DATABASE_URL is not configured. Add it to your environment.");
+    throw new HttpError(
+      500,
+      "Database connection is not configured. Set DATABASE_URL in Vercel (Project Settings > Environment Variables) and redeploy.",
+    );
   }
   return connectionString;
 }

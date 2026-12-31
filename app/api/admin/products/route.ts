@@ -1,5 +1,6 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { HttpError, readErrorMessage } from "@/lib/http-error";
+import { HttpError, readDatabaseQuotaMessage, readErrorMessage } from "@/lib/http-error";
 import { createProduct } from "@/lib/product-store";
 
 function databaseErrorMessage(error: unknown): string | null {
@@ -67,10 +68,16 @@ export async function POST(request: Request) {
         ? (body as Record<string, unknown>).product ?? body
         : body,
     );
+    revalidateTag("products", "max");
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     if (error instanceof HttpError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+
+    const quotaMessage = readDatabaseQuotaMessage(error);
+    if (quotaMessage) {
+      return NextResponse.json({ error: quotaMessage }, { status: 503 });
     }
 
     const dbMessage = databaseErrorMessage(error);
