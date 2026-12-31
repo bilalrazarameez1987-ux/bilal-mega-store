@@ -270,13 +270,29 @@ function mapRowToProduct(row: ProductRow): AdminProduct {
 }
 
 function databaseErrorCode(error: unknown): string | undefined {
-  const code = (error as { code?: unknown } | null)?.code;
+  const record = error as { code?: unknown; sourceError?: { code?: unknown } } | null;
+  const code = record?.code ?? record?.sourceError?.code;
   return typeof code === "string" ? code : undefined;
+}
+
+function databaseErrorConstraint(error: unknown): string | undefined {
+  const record = error as { constraint?: unknown; sourceError?: { constraint?: unknown } } | null;
+  const constraint = record?.constraint ?? record?.sourceError?.constraint;
+  return typeof constraint === "string" ? constraint : undefined;
 }
 
 function handleWriteError(error: unknown, message: string): never {
   const code = databaseErrorCode(error);
-  if (code === "23505") throw new HttpError(409, message);
+  if (code === "23505") {
+    const constraint = databaseErrorConstraint(error)?.toLowerCase() ?? "";
+    if (constraint.includes("sku")) {
+      throw new HttpError(409, "A product with this SKU already exists. Please use a different SKU.");
+    }
+    if (constraint === "products_pkey" || constraint.includes("pkey") || constraint.includes("id")) {
+      throw new HttpError(409, "A product with this ID already exists. Please try again.");
+    }
+    throw new HttpError(409, message);
+  }
   throw error;
 }
 
@@ -311,29 +327,86 @@ export async function listProducts(): Promise<AdminProduct[]> {
   return rows.map(mapRowToProduct);
 }
 
-export async function createProduct(input: unknown): Promise<AdminProduct> {
-  const product = parseProductInput(input);
+function isUniqueViolation(error: unknown): boolean {
+  return databaseErrorCode(error) === "23505";
+}
+
+async function insertProductRow(product: AdminProduct): Promise<AdminProduct> {
   const sql = await ensureDatabase();
   const values = productValues(product);
+  const rows = (await sql`
+    INSERT INTO products (
+      id, sku, name, brand, category, price, compare_at_price,
+      stock, image, description, featured, rating, reviews,
+      features, attributes, created_at, updated_at
+    ) VALUES (
+      ${values[0]}, ${values[1]}, ${values[2]}, ${values[3]}, ${values[4]},
+      ${values[5]}, ${values[6]}, ${values[7]}, ${values[8]}, ${values[9]},
+      ${values[10]}, ${values[11]}, ${values[12]}, ${values[13]}::jsonb,
+      ${values[14]}::jsonb, ${values[15]}, ${values[16]}
+    )
+    RETURNING *
+  `) as ProductRow[];
 
-  try {
-    const rows = (await sql`
-      INSERT INTO products (
-        id, sku, name, brand, category, price, compare_at_price,
-        stock, image, description, featured, rating, reviews,
-        features, attributes, created_at, updated_at
-      ) VALUES (
-        ${values[0]}, ${values[1]}, ${values[2]}, ${values[3]}, ${values[4]},
-        ${values[5]}, ${values[6]}, ${values[7]}, ${values[8]}, ${values[9]},
-        ${values[10]}, ${values[11]}, ${values[12]}, ${values[13]}::jsonb,
-        ${values[14]}::jsonb, ${values[15]}, ${values[16]}
-      )
-      RETURNING *
-    `) as ProductRow[];
-    return mapRowToProduct(rows[0]);
-  } catch (error) {
-    handleWriteError(error, "A product with this ID or SKU already exists.");
+  const row = rows[0];
+  if (!row) {
+    throw new HttpError(500, "Product was saved but could not be loaded. Please refresh.");
   }
+  return mapRowToProduct(row);
+}
+
+function isLikelyAutoSku(sku: string): boolean {
+  return /^AH-[A-Z0-9]+$/i.test(sku.trim());
+}
+
+export async function createProduct(input: unknown): Promise<AdminProduct> {
+  const product = parseProductInput(input);
+  const rawSku = readText((asRecord(input, "Product") as Record<string, unknown>).sku, {
+    label: "SKU",
+    max: 80,
+  });
+  const skuWasCustom = rawSku.length > 0 && !isLikelyAutoSku(rawSku);
+  const now = new Date().toISOString();
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const candidate: AdminProduct = {
+      ...product,
+      // Always generate a fresh server-side ID for new products.
+      id: createId(),
+      // On retry, regenerate SKU when it wasn't a deliberate custom value.
+      sku: attempt === 0 ? (product.sku || generateSku()) : skuWasCustom ? product.sku : generateSku(),
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    try {
+      return await insertProductRow(candidate);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        const constraint = databaseErrorConstraint(error)?.toLowerCase() ?? "";
+
+        // Conflicting ID is always safe to retry with a new ID.
+        if (constraint === "products_pkey" || constraint.includes("pkey")) {
+          continue;
+        }
+
+        // Conflicting SKU: retry by regenerating unless the admin chose a custom SKU.
+        if (constraint.includes("sku")) {
+          if (!skuWasCustom) continue;
+          handleWriteError(error, "A product with this SKU already exists. Please use a different SKU.");
+        }
+
+        // Unknown constraint: retry for auto-SKU creates, otherwise surface a clear message.
+        if (!constraint && !skuWasCustom) {
+          continue;
+        }
+      }
+
+      handleWriteError(error, "A product with this ID or SKU already exists.");
+    }
+  }
+
+  throw new HttpError(409, "Could not generate a unique product SKU. Please enter a custom SKU and try again.");
 }
 
 export async function updateProduct(id: string, patch: unknown): Promise<AdminProduct> {
