@@ -1220,6 +1220,14 @@
   color: var(--gold);
 }
 
+.admin-toast.is-error {
+  border: 1px solid rgba(215, 106, 106, 0.35);
+}
+
+.admin-toast.is-error .admin-icon {
+  color: #f07171;
+}
+
 /* Responsive */
 @media (max-width: 1180px) {
   .admin-stat-grid {

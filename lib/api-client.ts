@@ -9,14 +9,26 @@ export async function requestJson<T>(url: string, init?: RequestInit): Promise<T
     cache: "no-store",
   });
 
-  const body = (await response.json().catch(() => null)) as { error?: string } | T | null;
+  const body = (await response.json().catch(() => null)) as { error?: string; code?: string } | T | null;
 
   if (!response.ok) {
-    const message =
+    const messageFromBody =
       body && typeof body === "object" && "error" in body && typeof body.error === "string"
         ? body.error
-        : "Request failed. Please try again.";
-    throw new Error(message);
+        : null;
+
+    if (messageFromBody) {
+      throw new Error(messageFromBody);
+    }
+
+    if (response.status === 413) {
+      throw new Error("Image is too large to upload. Please choose a smaller photo.");
+    }
+    if (response.status === 401) {
+      throw new Error("Your admin session expired. Please log in again.");
+    }
+
+    throw new Error("Request failed. Please try again.");
   }
 
   return body as T;

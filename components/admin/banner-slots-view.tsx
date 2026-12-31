@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { readErrorMessage } from "@/lib/http-error";
@@ -9,7 +9,7 @@ import {
 } from "@/lib/banner-slots";
 
 type Props = {
-  onNotify: (message: string) => void;
+  onNotify: (message: string, tone?: "success" | "error") => void;
 };
 
 type SlotDraft = BannerSlot;
@@ -84,7 +84,7 @@ export function BannerSlotsView({ onNotify }: Props) {
       );
       onNotify(`Slot ${slot.slot} saved.`);
     } catch (caught) {
-      onNotify(readErrorMessage(caught, "Could not save banner slot."));
+      onNotify(readErrorMessage(caught, "Could not save banner slot."), "error");
     } finally {
       setSavingId(null);
     }
@@ -107,7 +107,7 @@ export function BannerSlotsView({ onNotify }: Props) {
       setSlots([...data.slots].sort((a, b) => a.slot - b.slot));
       onNotify("Banner slots reset to defaults.");
     } catch (caught) {
-      onNotify(readErrorMessage(caught, "Could not reset banner slots."));
+      onNotify(readErrorMessage(caught, "Could not reset banner slots."), "error");
     } finally {
       setSavingId(null);
     }
@@ -116,11 +116,11 @@ export function BannerSlotsView({ onNotify }: Props) {
   async function handleImagePick(id: string, file: File | null) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      onNotify("Please choose an image file.");
+      onNotify("Please choose an image file.", "error");
       return;
     }
     if (file.size > 1_500_000) {
-      onNotify("Image is too large. Please use an image under 1.5 MB.");
+      onNotify("Image is too large. Please use an image under 1.5 MB.", "error");
       return;
     }
     const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -129,7 +129,7 @@ export function BannerSlotsView({ onNotify }: Props) {
       reader.onerror = () => reject(new Error("Could not read image."));
       reader.readAsDataURL(file);
     }).catch((e: unknown) => {
-      onNotify(readErrorMessage(e, "Could not read image."));
+      onNotify(readErrorMessage(e, "Could not read image."), "error");
       return "";
     });
     if (dataUrl) updateDraft(id, { image: dataUrl });
@@ -240,7 +240,7 @@ export function BannerSlotsView({ onNotify }: Props) {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={slot.image} alt="" className="admin-banner-preview-img" />
                     ) : (
-                      <span className="admin-banner-preview-icon">{slot.icon || "ðŸ–¼ï¸"}</span>
+                      <span className="admin-banner-preview-icon">{slot.icon || "🖼️"}</span>
                     )}
                     <div className="admin-banner-preview-overlay">
                       <span className="admin-banner-preview-tag">{slot.tag || "Tag"}</span>
@@ -354,7 +354,7 @@ export function BannerSlotsView({ onNotify }: Props) {
                       className="admin-input"
                       value={slot.icon}
                       onChange={(e) => updateDraft(slot.id, { icon: e.target.value })}
-                      placeholder="âŒš"
+                      placeholder="⌚"
                       maxLength={8}
                     />
                   </label>

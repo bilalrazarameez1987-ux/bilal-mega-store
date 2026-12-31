@@ -42,8 +42,8 @@ type Errors = Partial<
 >;
 
 // Uploads travel inside a JSON request body and are stored as text in Postgres.
-// Keep them small so phone photos always save, even on mobile data.
-const MAX_DATA_URL_LENGTH = 700_000;
+// Keep them small so phone photos always save, even on mobile data / serverless limits.
+const MAX_DATA_URL_LENGTH = 500_000;
 const MAX_IMAGE_DIMENSION = 1400;
 const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 
@@ -169,7 +169,7 @@ type ProductFormDrawerProps = {
   saving?: boolean;
   onClose: () => void;
   onSave: (input: ProductInput, id?: string) => Promise<void> | void;
-  onNotify: (message: string) => void;
+  onNotify: (message: string, tone?: "success" | "error") => void;
 };
 
 function toInput(product: AdminProduct | null): ProductInput {
@@ -228,6 +228,7 @@ export function ProductFormDrawer({
   const [form, setForm] = useState<ProductInput>(() => toInput(product));
   const [errors, setErrors] = useState<Errors>({});
   const [processing, setProcessing] = useState(false);
+  const submittingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -293,7 +294,7 @@ export function ProductFormDrawer({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      onNotify("Please choose an image file (JPG, PNG or WebP).");
+      onNotify("Please choose an image file (JPG, PNG or WebP).", "error");
       input.value = "";
       return;
     }
@@ -306,6 +307,7 @@ export function ProductFormDrawer({
         error instanceof Error && error.message
           ? error.message
           : "Could not read that image. Please try another photo.",
+        "error",
       );
     } finally {
       setProcessing(false);
@@ -315,7 +317,7 @@ export function ProductFormDrawer({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || processing) return;
+    if (saving || processing || submittingRef.current) return;
 
     const nextErrors: Errors = {};
     const categorySlug = normalizeCategorySlug(form.category);
@@ -351,7 +353,7 @@ export function ProductFormDrawer({
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      onNotify(nextErrors.category ?? "Please fix the highlighted fields.");
+      onNotify(nextErrors.category ?? "Please fix the highlighted fields.", "error");
       return;
     }
 
@@ -369,7 +371,12 @@ export function ProductFormDrawer({
       attributes: sanitizeAttributesForCategory(categorySlug, attrs),
     };
 
-    await onSave(cleaned, product?.id);
+    submittingRef.current = true;
+    try {
+      await onSave(cleaned, product?.id);
+    } finally {
+      submittingRef.current = false;
+    }
   }
 
   const selectedSlug = normalizeCategorySlug(form.category);

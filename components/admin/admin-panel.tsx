@@ -18,7 +18,9 @@ import { ProductFormDrawer } from "./product-form-drawer";
 import { OrdersView } from "./orders-view";
 import { BannerSlotsView } from "./banner-slots-view";
 import { ConfirmDialog, type ConfirmState } from "./confirm-dialog";
-import { BoxIcon, CheckIcon } from "./admin-icons";
+import { AlertIcon, BoxIcon, CheckIcon } from "./admin-icons";
+
+type ToastState = { message: string; tone: "success" | "error" };
 
 export function AdminPanel() {
   const router = useRouter();
@@ -51,14 +53,18 @@ export function AdminPanel() {
   const [category, setCategory] = useState("All");
   const [formProduct, setFormProduct] = useState<AdminProduct | "new" | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2800);
+    const timer = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  function showToast(message: string, tone: ToastState["tone"] = "success") {
+    setToast({ message, tone });
+  }
 
   const counts = useMemo(() => {
     const low = products.filter((product) => getStockStatus(product.stock) === "low-stock").length;
@@ -109,14 +115,14 @@ export function AdminPanel() {
     try {
       if (id) {
         await updateProduct(id, input);
-        setToast("Product updated successfully.");
+        showToast("Product updated successfully.");
       } else {
         await addProduct(input);
-        setToast("Product added successfully.");
+        showToast("Product added successfully.");
       }
       setFormProduct(null);
     } catch (caught) {
-      setToast(readErrorMessage(caught, "Could not save product."));
+      showToast(readErrorMessage(caught, "Could not save product."), "error");
     }
   }
 
@@ -129,9 +135,9 @@ export function AdminPanel() {
       onConfirm: async () => {
         try {
           await deleteProduct(product.id);
-          setToast("Product deleted.");
+          showToast("Product deleted.");
         } catch (caught) {
-          setToast(readErrorMessage(caught, "Could not delete product."));
+          showToast(readErrorMessage(caught, "Could not delete product."), "error");
         }
       },
     });
@@ -146,9 +152,9 @@ export function AdminPanel() {
       onConfirm: async () => {
         try {
           await resetDemoData();
-          setToast("Demo data restored.");
+          showToast("Demo data restored.");
         } catch (caught) {
-          setToast(readErrorMessage(caught, "Could not reset products."));
+          showToast(readErrorMessage(caught, "Could not reset products."), "error");
         }
       },
     });
@@ -164,7 +170,7 @@ export function AdminPanel() {
     link.download = `bilal-mega-store-products-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    setToast(`Exported ${products.length} products.`);
+    showToast(`Exported ${products.length} products.`);
   }
 
   async function handleImportFile(event: ChangeEvent<HTMLInputElement>) {
@@ -185,14 +191,14 @@ export function AdminPanel() {
         onConfirm: async () => {
           try {
             const imported = await replaceProducts(parsed);
-            setToast(`${imported.length} products imported.`);
+            showToast(`${imported.length} products imported.`);
           } catch (caught) {
-            setToast(readErrorMessage(caught, "Could not import products."));
+            showToast(readErrorMessage(caught, "Could not import products."), "error");
           }
         },
       });
     } catch {
-      setToast("Import failed — please choose a valid product JSON file.");
+      showToast("Import failed — please choose a valid product JSON file.", "error");
     }
   }
 
@@ -255,7 +261,7 @@ export function AdminPanel() {
           ) : view === "orders" ? (
             <OrdersView />
           ) : view === "banners" ? (
-            <BannerSlotsView onNotify={setToast} />
+            <BannerSlotsView onNotify={showToast} />
           ) : (
             <div className="admin-products-view">
               <div className="admin-page-head">
@@ -304,16 +310,20 @@ export function AdminPanel() {
           saving={isMutating}
           onClose={() => setFormProduct(null)}
           onSave={handleSave}
-          onNotify={setToast}
+          onNotify={showToast}
         />
       )}
 
       {confirm && <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />}
 
       {toast && (
-        <div className="admin-toast" role="status" aria-live="polite">
-          <CheckIcon className="admin-icon" />
-          {toast}
+        <div
+          className={`admin-toast${toast.tone === "error" ? " is-error" : ""}`}
+          role={toast.tone === "error" ? "alert" : "status"}
+          aria-live={toast.tone === "error" ? "assertive" : "polite"}
+        >
+          {toast.tone === "error" ? <AlertIcon className="admin-icon" /> : <CheckIcon className="admin-icon" />}
+          {toast.message}
         </div>
       )}
     </div>
