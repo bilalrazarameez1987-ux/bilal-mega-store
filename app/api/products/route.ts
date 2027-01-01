@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HttpError, readDatabaseQuotaMessage, readErrorMessage } from "@/lib/http-error";
+import { toPublicImageSrc } from "@/lib/products";
 import { listStorefrontProducts } from "@/lib/product-store";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 function safeLoadErrorMessage(error: unknown): string {
   const detail = readErrorMessage(error, "");
@@ -61,8 +63,12 @@ export async function GET(request: NextRequest) {
     const limit = Number.isFinite(limitParam) ? limitParam : ids && ids.length > 0 ? 200 : 100;
 
     const products = await listStorefrontProducts({ category, ids, limit });
-    return NextResponse.json(products, {
-      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    const responseProducts = products.map((product) => ({
+      ...product,
+      image: toPublicImageSrc(product.id, product.image, product.updatedAt),
+    }));
+    return NextResponse.json(responseProducts, {
+      headers: { "Cache-Control": "no-store, no-cache, must-revalidate" },
     });
   } catch (error) {
     const detail = readErrorMessage(error, "Unknown error");

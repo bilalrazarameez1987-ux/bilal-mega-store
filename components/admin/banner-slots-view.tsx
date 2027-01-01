@@ -14,6 +14,63 @@ type Props = {
 
 type SlotDraft = BannerSlot;
 
+const MAX_BANNER_IMAGE_DATA_URL = 1_500_000;
+const MAX_BANNER_IMAGE_DIMENSION = 1600;
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read image."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new window.Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Could not load image."));
+    image.src = src;
+  });
+}
+
+async function prepareBannerImage(file: File): Promise<string> {
+  if (file.size <= 700_000) {
+    const dataUrl = await readFileAsDataUrl(file);
+    if (dataUrl.length <= MAX_BANNER_IMAGE_DATA_URL) return dataUrl;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await loadImageElement(objectUrl);
+    let scale = Math.min(1, MAX_BANNER_IMAGE_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight));
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const width = Math.max(1, Math.round(image.naturalWidth * scale));
+      const height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Could not process image.");
+      context.fillStyle = "#111111";
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
+
+      for (const quality of [0.86, 0.76, 0.66, 0.56, 0.46]) {
+        const webp = canvas.toDataURL("image/webp", quality);
+        const encoded = webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", quality);
+        if (encoded.length <= MAX_BANNER_IMAGE_DATA_URL) return encoded;
+      }
+      scale *= 0.72;
+    }
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+
+  throw new Error("Could not compress that banner image. Please try a smaller JPG/PNG/WebP.");
+}
+
 function moveItem<T>(items: T[], from: number, to: number): T[] {
   const next = [...items];
   const [item] = next.splice(from, 1);
@@ -119,20 +176,12 @@ export function BannerSlotsView({ onNotify }: Props) {
       onNotify("Please choose an image file.", "error");
       return;
     }
-    if (file.size > 1_500_000) {
-      onNotify("Image is too large. Please use an image under 1.5 MB.", "error");
-      return;
+    try {
+      const dataUrl = await prepareBannerImage(file);
+      updateDraft(id, { image: dataUrl });
+    } catch (error) {
+      onNotify(readErrorMessage(error, "Could not read image."), "error");
     }
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ""));
-      reader.onerror = () => reject(new Error("Could not read image."));
-      reader.readAsDataURL(file);
-    }).catch((e: unknown) => {
-      onNotify(readErrorMessage(e, "Could not read image."), "error");
-      return "";
-    });
-    if (dataUrl) updateDraft(id, { image: dataUrl });
   }
 
   function moveSlot(index: number, direction: -1 | 1) {

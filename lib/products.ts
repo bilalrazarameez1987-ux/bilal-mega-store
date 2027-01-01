@@ -66,6 +66,32 @@ export function normalizeImageSrc(src: string | null | undefined): string {
   return `/${normalized.replace(/^\/+/, "")}`;
 }
 
+export function isProductImageApiPath(src: string | null | undefined, id?: string): boolean {
+  const value = (src ?? "").trim();
+  if (!value.startsWith("/api/product-image/")) return false;
+  if (!id) return true;
+  return value === `/api/product-image/${encodeURIComponent(id)}`;
+}
+
+/**
+ * Returns a browser-safe image src. Large data: URLs are mapped to the
+ * product image API route to keep JSON/RSC payloads small and stable.
+ */
+export function toPublicImageSrc(
+  id: string,
+  src: string | null | undefined,
+  version?: string | null,
+): string {
+  const value = (src ?? "").trim();
+  if (!value) return "";
+  if (value.startsWith("data:")) {
+    const v = (version ?? "").trim();
+    const query = v ? `?v=${encodeURIComponent(v)}` : "";
+    return `/api/product-image/${encodeURIComponent(id)}${query}`;
+  }
+  return normalizeImageSrc(value);
+}
+
 export function isMissingImageSrc(src: string | null | undefined): boolean {
   return normalizeImageSrc(src) === "";
 }

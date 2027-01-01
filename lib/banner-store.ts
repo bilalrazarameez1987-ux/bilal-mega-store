@@ -65,13 +65,6 @@ function parseSlotInput(value: unknown, existing: BannerSlot): BannerSlot {
   const item = value as Record<string, unknown>;
 
   const imageRaw = typeof item.image === "string" ? item.image.trim() : existing.image;
-  const existingImage = (existing.image ?? "").trim();
-  if (imageRaw.startsWith("data:") && imageRaw !== existingImage) {
-    throw new HttpError(
-      400,
-      "Base64 image uploads are no longer supported. Please upload the image to object storage/CDN and paste an https:// image URL.",
-    );
-  }
   if (imageRaw.length > MAX_IMAGE_LENGTH) {
     throw new HttpError(
       400,

@@ -15,6 +15,7 @@ import {
   type CatalogProduct,
   type CategorySlug,
 } from "@/lib/catalog";
+import { toPublicImageSrc } from "@/lib/products";
 import { listStorefrontProducts } from "@/lib/product-store";
 
 export const revalidate = 300;
@@ -49,7 +50,7 @@ const getCachedStorefrontProductsByCategory = (slug: CategorySlug) =>
             category: slug,
             price: product.price,
             oldPrice: product.compareAtPrice ?? undefined,
-            image: product.image || "",
+            image: toPublicImageSrc(product.id, product.image, product.updatedAt),
             rating: product.rating,
             reviews: product.reviews,
             badge: product.featured ? "Featured" : undefined,

@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { HttpError, readDatabaseQuotaMessage, readErrorMessage } from "@/lib/http-error";
+import { toPublicImageSrc } from "@/lib/products";
 import { deleteProduct, updateProduct } from "@/lib/product-store";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -21,7 +22,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         : body;
     const product = await updateProduct(id, patch);
     revalidateTag("products", "max");
-    return NextResponse.json({ product });
+    return NextResponse.json({
+      product: { ...product, image: toPublicImageSrc(product.id, product.image, product.updatedAt) },
+    });
   } catch (error) {
     if (error instanceof HttpError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

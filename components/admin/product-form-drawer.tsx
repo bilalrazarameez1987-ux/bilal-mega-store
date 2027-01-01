@@ -770,12 +770,15 @@ export function ProductFormDrawer({
               <span>Image URL</span>
               <input
                 type="text"
-                value={form.image.startsWith("data:") ? "" : form.image}
+                value={form.image.startsWith("data:") || form.image.startsWith("/api/product-image/") ? "" : form.image}
                 onChange={(event) => update("image", event.target.value)}
                 placeholder="/images/watch-silver.jpeg or https://..."
               />
               {form.image.startsWith("data:") && (
                 <small className="admin-hint">Local upload selected. Clearing this field removes it.</small>
+              )}
+              {form.image.startsWith("/api/product-image/") && (
+                <small className="admin-hint">Current saved image is shown above. Upload a new image or paste a URL to replace it.</small>
               )}
             </label>
 
@@ -788,15 +791,27 @@ export function ProductFormDrawer({
               tabIndex={-1}
               aria-hidden="true"
             />
-            <button
-              type="button"
-              className="admin-upload-btn"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={processing || saving}
-            >
-              <UploadIcon className="admin-icon" />
-              {processing ? "Processing photo…" : "Upload local image"}
-            </button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="admin-upload-btn"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={processing || saving}
+              >
+                <UploadIcon className="admin-icon" />
+                {processing ? "Processing photo..." : "Upload local image"}
+              </button>
+              {form.image ? (
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-secondary"
+                  onClick={() => update("image", "")}
+                  disabled={processing || saving}
+                >
+                  Remove image
+                </button>
+              ) : null}
+            </div>
             <small className="admin-hint">
               JPG, PNG or WebP. Large phone photos are compressed automatically.
             </small>

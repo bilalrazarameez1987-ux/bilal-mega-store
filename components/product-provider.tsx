@@ -67,7 +67,7 @@ export function ProductProvider({
   const refresh = useCallback(async () => {
     if (pendingMutations.current > 0) return;
     try {
-      const data = await requestJson<unknown[]>("/api/products");
+      const data = await requestJson<unknown[]>("/api/products", { cache: "no-store" });
       setProducts(normalizeProducts(data));
       setError(null);
       lastFetchAt.current = Date.now();

@@ -99,31 +99,28 @@ function readNullableNumber(value: unknown, label: string): number | null {
 const MAX_IMAGE_LENGTH = 2_000_000;
 
 /**
- * Images are stored as URLs. Legacy base64 data URLs are still rendered for
- * existing records, but NEW base64 uploads are blocked to protect Neon egress.
+ * Images are stored as URLs or as data URLs uploaded through the admin panel.
+ * Data URLs are accepted (with a size cap) so admin uploads persist in the DB
+ * across refreshes and redeploys without external storage.
  * Never truncate image values: cutting a data URL/URL in half breaks rendering.
  */
-function readImage(value: unknown, options?: { allowDataUrl?: boolean }): string {
+function readImage(value: unknown, _options?: { allowDataUrl?: boolean }): string {
   if (typeof value !== "string") return "";
   const text = value.trim();
   if (!text) return "";
 
-  if (text.startsWith("data:")) {
-    if (options?.allowDataUrl) {
-      if (text.length > MAX_IMAGE_LENGTH) {
-        throw new HttpError(400, "Image is too large. Please upload a smaller photo.");
-      }
-      return text;
-    }
+  // Never persist internal API image references; they are display-only.
+  if (text.startsWith("/api/product-image/")) return "";
+
+  if (text.length > MAX_IMAGE_LENGTH) {
     throw new HttpError(
       400,
-      "Base64 image uploads are no longer supported. Please upload the image to object storage/CDN and paste an https:// image URL.",
+      text.startsWith("data:")
+        ? "Image is too large. Please upload a smaller photo."
+        : "Image URL is too long. Please use a shorter image URL.",
     );
   }
 
-  if (text.length > MAX_IMAGE_LENGTH) {
-    throw new HttpError(400, "Image URL is too long. Please use a shorter image URL.");
-  }
   return text;
 }
 
@@ -359,6 +356,7 @@ type StorefrontProductRow = Pick<
   | "reviews"
   | "features"
   | "attributes"
+  | "updated_at"
 >;
 
 function mapRowToStorefrontProduct(row: StorefrontProductRow): AdminProduct {
@@ -381,7 +379,7 @@ function mapRowToStorefrontProduct(row: StorefrontProductRow): AdminProduct {
     features: readRowFeatures(row.features),
     attributes: readAttributes(readRowAttributes(row.attributes), normalizeCategorySlug(rawCategory)),
     createdAt: "",
-    updatedAt: "",
+    updatedAt: toIso(row.updated_at),
   };
 }
 
@@ -401,7 +399,7 @@ export async function listStorefrontProducts(options?: {
   let rows: StorefrontProductRow[];
   if (ids.length > 0) {
     rows = (await sql`
-      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes
+      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes, updated_at
       FROM products
       WHERE id = ANY(${ids}::text[])
       ORDER BY featured DESC, created_at DESC, id ASC
@@ -409,7 +407,7 @@ export async function listStorefrontProducts(options?: {
     `) as StorefrontProductRow[];
   } else if (categoryName) {
     rows = (await sql`
-      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes
+      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes, updated_at
       FROM products
       WHERE lower(category) = lower(${categoryName})
       ORDER BY featured DESC, created_at DESC, id ASC
@@ -417,7 +415,7 @@ export async function listStorefrontProducts(options?: {
     `) as StorefrontProductRow[];
   } else {
     rows = (await sql`
-      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes
+      SELECT id, name, brand, category, price, compare_at_price, stock, image, description, featured, rating, reviews, features, attributes, updated_at
       FROM products
       ORDER BY featured DESC, created_at DESC, id ASC
       LIMIT ${limit}
@@ -529,10 +527,20 @@ export async function updateProduct(id: string, patch: unknown): Promise<AdminPr
   merged.createdAt = toIso(existing.created_at);
   delete merged.updatedAt;
 
-  // Preserve existing legacy base64 images on no-op edits, but block NEW base64 uploads.
+  // Preserve existing stored images when the admin saves without changing the image.
+  // The client may send a public image route (/api/product-image/<id>) instead of the
+  // original data URL to keep payloads small; treat that as unchanged.
   const nextImage = typeof merged.image === "string" ? merged.image.trim() : "";
   const existingImage = (existing.image ?? "").trim();
-  const allowDataImage = nextImage.length > 0 && nextImage === existingImage && nextImage.startsWith("data:");
+  const ownImageApiPath = `/api/product-image/${encodeURIComponent(existing.id)}`;
+  if (nextImage && nextImage === ownImageApiPath && existingImage) {
+    merged.image = existingImage;
+  }
+  const allowDataImage =
+    typeof merged.image === "string" &&
+    merged.image.trim().length > 0 &&
+    merged.image.trim() === existingImage &&
+    merged.image.trim().startsWith("data:");
 
   const product = parseProductInput(merged, { requireKnownCategory: categoryTouched, allowDataImage });
   const values = productValues({ ...product, updatedAt: new Date().toISOString() });
@@ -648,6 +656,9 @@ export async function importProducts(
 }
 
 export async function resetDemoProducts(): Promise<AdminProduct[]> {
-  await seedProducts(DEFAULT_PRODUCTS, { replace: true });
+  // Safety: never wipe real catalog data. This project has no bundled demo
+  // products, so "reset" only ensures defaults exist (none) and returns current
+  // products without deleting or overwriting anything.
+  await seedProducts(DEFAULT_PRODUCTS, { replace: false });
   return listProducts();
 }

@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { HttpError, readDatabaseQuotaMessage, readErrorMessage } from "@/lib/http-error";
+import { toPublicImageSrc } from "@/lib/products";
 import { importProducts } from "@/lib/product-store";
 
 export async function POST(request: Request) {
@@ -22,7 +23,13 @@ export async function POST(request: Request) {
   try {
     const imported = await importProducts(products, mode);
     revalidateTag("products", "max");
-    return NextResponse.json({ products: imported, mode });
+    return NextResponse.json({
+      products: imported.map((product) => ({
+        ...product,
+        image: toPublicImageSrc(product.id, product.image, product.updatedAt),
+      })),
+      mode,
+    });
   } catch (error) {
     if (error instanceof HttpError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
